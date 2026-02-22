@@ -78,10 +78,23 @@ def _authenticate(params: dict):
 def _fetch_mt5_candles(api_key, symbol, timeframe, count=None, range_type=None,
                        volume=True, pretend_date=None, pretend_time=None):
     """
-    Fetch candles by calling the Market Data API via HTTP on localhost:5001.
-    Simple: send params → get JSON → extract candles.
+    Fetch candles by calling the Market Data API via HTTP using the user's
+    configured base URL (site_url from settings).
     """
-    url = "http://127.0.0.1:5001/api/mt5/market-data-api"
+    # Resolve base URL from user's site_url setting
+    base_url = "https://data.arrissadata.com"  # fallback
+    if api_key:
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(User.api_key == api_key).first()
+            if user and user.site_url:
+                base_url = user.site_url.rstrip("/")
+        except Exception:
+            pass
+        finally:
+            db.close()
+
+    url = f"{base_url}/api/mt5/market-data-api"
     params = {"api_key": api_key, "symbol": symbol}
 
     if timeframe:
