@@ -83,7 +83,7 @@ def _fetch_mt5_candles(symbol, timeframe, count=None, range_type=None,
     Write a .req.json directly into the queue, poll for .res.json.
     Same queue the EA already polls — no HTTP self-call, no extra worker.
     """
-    request_id = f"chart_{uuid.uuid4().hex}"
+    request_id = f"req_{uuid.uuid4().hex}"
     req_file = os.path.join(QUEUE_DIR, f"{request_id}.req.json")
     res_file = os.path.join(QUEUE_DIR, f"{request_id}.res.json")
 
