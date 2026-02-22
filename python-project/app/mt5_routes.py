@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 # Toggle debug logging (mirrors $debugEnabled)
 DEBUG_ENABLED = os.getenv("MT5_DEBUG", "false").lower() == "true"
 
-mt5_bp = Blueprint("mt5", __name__, url_prefix="/api/mt5/market-data-api")
+mt5_bp = Blueprint("mt5", __name__, url_prefix="/api/mt5")
 
 # ── Directories ──────────────────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -368,7 +368,7 @@ def before_mt5_request():
 #  POST /api/mt5/   — EA submits candle data (writes .res.json)
 # ═══════════════════════════════════════════════════════════════════════════
 
-@mt5_bp.route("/", methods=["POST"])
+@mt5_bp.route("/market-data-api", methods=["POST"], strict_slashes=False)
 def mt5_ea_post():
     """
     EA POST: receive candle data & write response file.
@@ -439,7 +439,7 @@ def mt5_ea_post():
 #  GET /api/mt5/   — Client request OR EA polling
 # ═══════════════════════════════════════════════════════════════════════════
 
-@mt5_bp.route("/", methods=["GET"])
+@mt5_bp.route("/market-data-api", methods=["GET"], strict_slashes=False)
 def mt5_get():
     params = dict(request.args)
     symbol = params.get("symbol")
