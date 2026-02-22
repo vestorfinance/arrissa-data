@@ -653,15 +653,21 @@ def mt5_get():
     # ── 4) No pending request & no query params or invalid param combo ──
     debug_log("No pending request and no query params - returning laser-specific error")
     missing = []
+    # Always require symbol
     if not symbol:
         missing.append("symbol")
-    if not range_type and not timeframe:
-        missing.append("rangeType or timeframe")
-    if (timeframe and not count) or (count and not timeframe):
+    # Expanded mode: symbol + rangeType
+    if symbol and not range_type and not timeframe and not count:
+        missing.append("rangeType or timeframe/count")
+    # Legacy mode: symbol + timeframe + count
+    elif symbol and (timeframe or count):
         if not timeframe:
             missing.append("timeframe")
         if not count:
             missing.append("count")
+    # If nothing provided except symbol
+    elif symbol and not range_type and not timeframe and not count:
+        missing.append("rangeType or timeframe/count")
     if missing:
         return jsonify({
             "error": "Missing required parameter(s): " + ", ".join(missing)
