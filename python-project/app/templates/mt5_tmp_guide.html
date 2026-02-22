@@ -14,7 +14,7 @@
         <div class="p-6 space-y-4">
             <p class="text-sm text-surface-300 leading-relaxed">
                 The <strong class="text-white">MT5 Tool Matching Protocol (TMP)</strong> is a semantic search layer
-                over <strong class="text-white">6 MetaTrader 5 tools</strong>. Instead of listing all tools,
+                over <strong class="text-white">13 MetaTrader 5 tools</strong>. Instead of listing all tools,
                 agents describe what they want in natural language and TMP returns the best-matched tools using
                 <strong class="text-white">FAISS vector embeddings</strong>.
             </p>
@@ -28,11 +28,11 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
-                    <p class="text-2xl font-bold text-brand-400 mb-1">6</p>
+                    <p class="text-2xl font-bold text-brand-400 mb-1">13</p>
                     <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">MT5 Tools</p>
                 </div>
                 <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
-                    <p class="text-2xl font-bold text-brand-400 mb-1">40</p>
+                    <p class="text-2xl font-bold text-brand-400 mb-1">85+</p>
                     <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Vectors</p>
                 </div>
                 <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
@@ -238,12 +238,12 @@
             </div>
             <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 <div class="flex-1">
-                    <p class="text-sm text-surface-200 font-mono">"get MT5 candlestick data for gold"</p>
+                    <p class="text-sm text-surface-200 font-mono">"get MT5 data with RSI and MACD"</p>
                 </div>
                 <div class="flex flex-row items-center gap-2">
                     <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
-                    <code class="text-sm text-green-400 font-mono">mt5_get_market_data</code>
-                    <span class="text-xs text-surface-500">0.93</span>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_market_data_with_indicators</code>
+                    <span class="text-xs text-surface-500">0.94</span>
                 </div>
             </div>
             <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
@@ -262,8 +262,48 @@
                 </div>
                 <div class="flex flex-row items-center gap-2">
                     <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
-                    <code class="text-sm text-green-400 font-mono">mt5_trade</code>
-                    <span class="text-xs text-surface-500">0.90</span>
+                    <code class="text-sm text-green-400 font-mono">mt5_close_positions</code>
+                    <span class="text-xs text-surface-500">0.93</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"set stop loss on MT5 position"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_modify_position</code>
+                    <span class="text-xs text-surface-500">0.92</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"show my open MT5 positions"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_positions</code>
+                    <span class="text-xs text-surface-500">0.94</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"what pending orders on metatrader?"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_pending_orders</code>
+                    <span class="text-xs text-surface-500">0.93</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"which MT5 trades are in profit?"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_profitable_orders</code>
+                    <span class="text-xs text-surface-500">0.92</span>
                 </div>
             </div>
             <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
@@ -274,16 +314,6 @@
                     <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
                     <code class="text-sm text-green-400 font-mono">mt5_get_profit_summary</code>
                     <span class="text-xs text-surface-500">0.94</span>
-                </div>
-            </div>
-            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div class="flex-1">
-                    <p class="text-sm text-surface-200 font-mono">"list all my MT5 open orders"</p>
-                </div>
-                <div class="flex flex-row items-center gap-2">
-                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
-                    <code class="text-sm text-green-400 font-mono">mt5_get_orders</code>
-                    <span class="text-xs text-surface-500">0.92</span>
                 </div>
             </div>
         </div>
@@ -320,7 +350,7 @@
                 <div class="bg-surface-800 border border-surface-700 rounded-xl px-5 py-4 text-center">
                     <i data-lucide="database" class="w-8 h-8 text-green-400 mx-auto mb-2"></i>
                     <p class="text-sm font-semibold text-white">MT5 Tools</p>
-                    <p class="text-xs text-surface-400">6 tools, 40 vectors</p>
+                    <p class="text-xs text-surface-400">13 tools, 85+ vectors</p>
                 </div>
             </div>
         </div>
@@ -444,7 +474,7 @@
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-mono text-sm text-brand-400">mt5_tmp_seed_tools.py</td>
-                            <td class="py-3 px-4 text-sm text-surface-300">Seeds 6 MT5 tools with embeddings (40 vectors)</td>
+                            <td class="py-3 px-4 text-sm text-surface-300">Seeds 13 MT5 tools with embeddings (85+ vectors)</td>
                         </tr>
                     </tbody>
                 </table>

@@ -15,7 +15,7 @@
             <p class="text-sm text-surface-300 leading-relaxed">
                 The {{ app_name }} <strong class="text-white">MT5 MCP Server</strong> (Model Context Protocol) exposes
                 <strong class="text-white">MetaTrader 5</strong> trading capabilities as
-                <strong class="text-white">6 tools</strong> that AI assistants like
+                <strong class="text-white">13 tools</strong> that AI assistants like
                 <strong class="text-white">Claude Desktop</strong>, <strong class="text-white">VS Code Copilot</strong>,
                 and <strong class="text-white">Cursor</strong> can call directly.
                 Trade, fetch market data, generate charts, and manage positions on your MT5 terminal — all through natural language.
@@ -235,7 +235,7 @@
                     <p class="text-sm font-semibold text-white">Restart Claude Desktop</p>
                 </div>
                 <div class="ml-10">
-                    <p class="text-sm text-surface-300">Quit and reopen Claude Desktop. You should see 6 MT5 tools in the <i data-lucide="hammer" class="w-4 h-4 inline text-surface-400"></i> tools panel.</p>
+                    <p class="text-sm text-surface-300">Quit and reopen Claude Desktop. You should see 13 MT5 tools in the <i data-lucide="hammer" class="w-4 h-4 inline text-surface-400"></i> tools panel.</p>
                 </div>
             </div>
         </div>
@@ -273,7 +273,7 @@
   }
 }</code></pre>
             </div>
-            <p class="text-sm text-surface-300">Open Copilot Chat in <strong class="text-white">Agent mode</strong> — the 6 MT5 tools will appear automatically.</p>
+            <p class="text-sm text-surface-300">Open Copilot Chat in <strong class="text-white">Agent mode</strong> — the 13 MT5 tools will appear automatically.</p>
         </div>
     </div>
 
@@ -288,7 +288,7 @@
         </div>
         <div class="p-6 space-y-4">
             <p class="text-sm text-surface-300 leading-relaxed">
-                Use both MCP servers simultaneously — <strong class="text-white">25 total tools</strong> (19 TradeLocker + 6 MT5).
+                Use both MCP servers simultaneously — <strong class="text-white">32 total tools</strong> (19 TradeLocker + 13 MT5).
                 Your AI assistant can trade on both platforms in a single conversation.
             </p>
 
@@ -347,7 +347,7 @@
                 <i data-lucide="wrench" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
                 <h3 class="text-base font-semibold text-white">Available Tools</h3>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-600/20 text-brand-400 border border-brand-600/30">6 Tools</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-600/20 text-brand-400 border border-brand-600/30">13 Tools</span>
         </div>
         <div class="p-6 space-y-6">
 
@@ -355,7 +355,7 @@
             <div>
                 <div class="flex flex-row items-center gap-2 mb-3">
                     <i data-lucide="candlestick-chart" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
-                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Market Data & Charts</p>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Market Data & Charts (3 Tools)</p>
                 </div>
                 <div class="space-y-2">
                     <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
@@ -371,6 +371,33 @@
                                 <p><span class="text-brand-400">count</span> — Number of bars (1-5000, default 100)</p>
                                 <p><span class="text-brand-400">rangeType</span> — Period: last-7-days, last-hour, today, etc.</p>
                                 <p><span class="text-brand-400">volume</span> — Include volume data (true/false)</p>
+                                <p><span class="text-brand-400">dataField</span> — Return single field as array: open, high, low, close, volume</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3">
+                            <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_market_data_with_indicators</code>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                            <p class="text-sm text-surface-300">OHLCV + 30+ technical indicators calculated by the EA</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            {% for ind in ["RSI", "MACD", "Bollinger", "ATR", "Stochastic", "Ichimoku", "CCI", "SAR", "MFI", "OBV", "Alligator", "Fractals", "AC", "AO", "EMA", "SMA", "SMMA", "LWMA", "WPR", "Momentum", "DeMarker", "Envelopes", "StdDev"] %}
+                            <span class="text-xs font-mono px-2 py-1 rounded-lg bg-blue-900/40 text-blue-400 border border-blue-800">{{ ind }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="bg-surface-900 border border-surface-700 rounded-lg p-3">
+                            <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Key Parameters</p>
+                            <div class="space-y-1 text-xs font-mono">
+                                <p><span class="text-brand-400">symbol</span> <span class="text-red-400">required</span> — MT5 symbol, case-sensitive</p>
+                                <p><span class="text-brand-400">rsi</span> — RSI period (e.g. 14)</p>
+                                <p><span class="text-brand-400">macd</span> — MACD fast,slow,signal (e.g. 12,26,9)</p>
+                                <p><span class="text-brand-400">bb</span> — Bollinger Bands period,shift,deviation (e.g. 20,0,2.0)</p>
+                                <p><span class="text-brand-400">atr</span> — ATR period (e.g. 14)</p>
+                                <p><span class="text-brand-400">stoch</span> — Stochastic k,d,slowing (e.g. 5,3,3)</p>
+                                <p><span class="text-brand-400">ichimoku</span> — Ichimoku tenkan,kijun,senkou (e.g. 9,26,52)</p>
+                                <p><span class="text-brand-400">ma_1, ema_1, sma_1</span> — Moving averages (e.g. ma_1=e,20)</p>
+                                <p><span class="text-brand-400">cci, sar, mfi, obv, alligator, fractals, ac, ao</span> — Oscillators & overlays</p>
                             </div>
                         </div>
                     </div>
@@ -395,56 +422,142 @@
                 </div>
             </div>
 
-            <!-- Trading -->
+            <!-- Open Trades -->
             <div>
                 <div class="flex flex-row items-center gap-2 mb-3">
                     <i data-lucide="arrow-left-right" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
-                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Trading</p>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Open & Place Trades (1 Tool)</p>
                 </div>
                 <div class="space-y-2">
                     <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3">
                             <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_trade</code>
-                            <p class="text-sm text-surface-300">Execute any trading action on MT5</p>
+                            <p class="text-sm text-surface-300">Open market positions & place pending orders</p>
                         </div>
                         <div class="flex flex-wrap gap-1.5 mb-3">
-                            {% for action in ["BUY", "SELL", "BUY_LIMIT", "SELL_LIMIT", "BUY_STOP", "SELL_STOP", "CLOSE", "CLOSE_ALL", "CLOSE_LOSS", "CLOSE_PROFIT", "MODIFY_TP", "MODIFY_SL", "BREAK_EVEN", "BREAK_EVEN_ALL", "TRAIL_SL", "DELETE_ORDER", "DELETE_ALL_ORDERS", "MODIFY_ORDER"] %}
+                            {% for action in ["BUY", "SELL", "BUY_LIMIT", "SELL_LIMIT", "BUY_STOP", "SELL_STOP"] %}
                             <span class="text-xs font-mono px-2 py-1 rounded-lg 
                                 {% if action in ['BUY', 'BUY_LIMIT', 'BUY_STOP'] %}bg-green-900/40 text-green-400 border border-green-800
-                                {% elif action in ['SELL', 'SELL_LIMIT', 'SELL_STOP'] %}bg-red-900/40 text-red-400 border border-red-800
-                                {% elif action.startswith('CLOSE') %}bg-amber-900/40 text-amber-400 border border-amber-800
-                                {% elif action.startswith('MODIFY') or action == 'BREAK_EVEN' or action == 'BREAK_EVEN_ALL' or action == 'TRAIL_SL' %}bg-blue-900/40 text-blue-400 border border-blue-800
-                                {% else %}bg-surface-700 text-surface-300 border border-surface-600
+                                {% else %}bg-red-900/40 text-red-400 border border-red-800
                                 {% endif %}">{{ action }}</span>
                             {% endfor %}
                         </div>
                         <div class="bg-surface-900 border border-surface-700 rounded-lg p-3">
                             <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Parameters</p>
                             <div class="space-y-1 text-xs font-mono">
-                                <p><span class="text-brand-400">action</span> <span class="text-red-400">required</span> — Trading action from list above</p>
-                                <p><span class="text-brand-400">symbol</span> — MT5 symbol, case-sensitive</p>
-                                <p><span class="text-brand-400">volume</span> — Trade size in lots (e.g. 0.01)</p>
+                                <p><span class="text-brand-400">action</span> <span class="text-red-400">required</span> — BUY, SELL, BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP</p>
+                                <p><span class="text-brand-400">symbol</span> <span class="text-red-400">required</span> — MT5 symbol, case-sensitive</p>
+                                <p><span class="text-brand-400">volume</span> <span class="text-red-400">required</span> — Trade size in lots (e.g. 0.01)</p>
                                 <p><span class="text-brand-400">sl / tp</span> — Stop loss / take profit (absolute price)</p>
                                 <p><span class="text-brand-400">price</span> — Limit/stop order entry price</p>
-                                <p><span class="text-brand-400">ticket</span> — Position or order ID for modifications</p>
-                                <p><span class="text-brand-400">new_value</span> — New price for TP/SL/order modifications</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Orders & History -->
+            <!-- Close Positions -->
             <div>
                 <div class="flex flex-row items-center gap-2 mb-3">
-                    <i data-lucide="list-ordered" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
-                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Orders & History</p>
+                    <i data-lucide="x-circle" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Close Positions (1 Tool)</p>
+                </div>
+                <div class="space-y-2">
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3">
+                            <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_close_positions</code>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                            <p class="text-sm text-surface-300">Close one, all, losing, or profitable positions</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            {% for action in ["CLOSE", "CLOSE_ALL", "CLOSE_LOSS", "CLOSE_PROFIT"] %}
+                            <span class="text-xs font-mono px-2 py-1 rounded-lg bg-amber-900/40 text-amber-400 border border-amber-800">{{ action }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="bg-surface-900 border border-surface-700 rounded-lg p-3">
+                            <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Parameters</p>
+                            <div class="space-y-1 text-xs font-mono">
+                                <p><span class="text-brand-400">action</span> <span class="text-red-400">required</span> — CLOSE, CLOSE_ALL, CLOSE_LOSS, CLOSE_PROFIT</p>
+                                <p><span class="text-brand-400">symbol</span> — Filter by symbol (ALL or omit for all)</p>
+                                <p><span class="text-brand-400">ticket</span> — Position ticket for single close</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modify Positions -->
+            <div>
+                <div class="flex flex-row items-center gap-2 mb-3">
+                    <i data-lucide="settings-2" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Modify Positions & Orders (1 Tool)</p>
+                </div>
+                <div class="space-y-2">
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3">
+                            <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_modify_position</code>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                            <p class="text-sm text-surface-300">Modify SL/TP, break even, trailing stop, manage pending orders</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            {% for action in ["MODIFY_TP", "MODIFY_SL", "BREAK_EVEN", "BREAK_EVEN_ALL", "TRAIL_SL", "DELETE_ORDER", "DELETE_ALL_ORDERS", "MODIFY_ORDER"] %}
+                            <span class="text-xs font-mono px-2 py-1 rounded-lg bg-blue-900/40 text-blue-400 border border-blue-800">{{ action }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="bg-surface-900 border border-surface-700 rounded-lg p-3">
+                            <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Parameters</p>
+                            <div class="space-y-1 text-xs font-mono">
+                                <p><span class="text-brand-400">action</span> <span class="text-red-400">required</span> — Modify action from list above</p>
+                                <p><span class="text-brand-400">ticket</span> — Position or order ticket ID</p>
+                                <p><span class="text-brand-400">new_value</span> — New price for TP/SL/ORDER, or points for TRAIL_SL</p>
+                                <p><span class="text-brand-400">symbol</span> — Filter for bulk actions (BREAK_EVEN_ALL, DELETE_ALL_ORDERS)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Position & Order Views -->
+            <div>
+                <div class="flex flex-row items-center gap-2 mb-3">
+                    <i data-lucide="eye" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Position & Order Views (5 Tools)</p>
                 </div>
                 <div class="space-y-2">
                     <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_orders</code>
-                        <p class="text-sm text-surface-300">Get running, pending, or closed orders with optional filters (symbol, profit, loss)</p>
+                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_positions</code>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                        <p class="text-sm text-surface-300">Currently open/running positions with P&L, SL, TP</p>
                     </div>
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_pending_orders</code>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                        <p class="text-sm text-surface-300">Pending orders waiting to trigger (limits & stops)</p>
+                    </div>
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_profitable_orders</code>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                        <p class="text-sm text-surface-300">Only positions currently in profit (green trades)</p>
+                    </div>
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_losing_orders</code>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">NEW</span>
+                        <p class="text-sm text-surface-300">Only positions currently in loss (red trades)</p>
+                    </div>
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_orders</code>
+                        <p class="text-sm text-surface-300">All orders with combined filters — running, pending, closed, profit, loss, symbol, comment</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History & Performance -->
+            <div>
+                <div class="flex flex-row items-center gap-2 mb-3">
+                    <i data-lucide="list-ordered" class="w-4 h-4 text-surface-400 flex-shrink-0"></i>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">History & Performance (2 Tools)</p>
+                </div>
+                <div class="space-y-2">
                     <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                         <code class="text-sm font-mono text-brand-400 whitespace-nowrap flex-shrink-0">mt5_get_trade_history</code>
                         <p class="text-sm text-surface-300">Recent filled trades — today, last-hour, last-10, last-7days, last-30days</p>
@@ -478,18 +591,37 @@
                         <p class="text-sm text-surface-200 font-mono">"Close all losing MT5 positions"</p>
                         <p class="text-sm text-surface-200 font-mono">"Set break even on all my MT5 trades"</p>
                         <p class="text-sm text-surface-200 font-mono">"Place a buy limit for EURUSDm at 1.0800 with 0.1 lot"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Close only profitable positions on MT5"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Set trailing stop of 500 points on ticket 12345"</p>
                     </div>
                 </div>
 
                 <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
                     <div class="flex flex-row items-center gap-2 mb-2">
                         <i data-lucide="candlestick-chart" class="w-4 h-4 text-blue-400 flex-shrink-0"></i>
-                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Analysis</p>
+                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Technical Analysis</p>
                     </div>
                     <div class="space-y-2">
+                        <p class="text-sm text-surface-200 font-mono">"Get BTCUSDz H4 data with RSI 14 and MACD"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Show me EURUSD with Bollinger Bands and Stochastic"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Get XAUUSDz with EMA 20, 50, 200 and ATR"</p>
+                        <p class="text-sm text-surface-200 font-mono">"MT5 candle data with Ichimoku cloud for USDJPY"</p>
                         <p class="text-sm text-surface-200 font-mono">"Show me the BTCUSDz H4 chart for the last 7 days with 20 and 50 MAs"</p>
-                        <p class="text-sm text-surface-200 font-mono">"Get MT5 candle data for XAUUSDz on the D1 timeframe"</p>
                         <p class="text-sm text-surface-200 font-mono">"Generate a chart of EURUSDm with my long position drawn at entry 1.0850"</p>
+                    </div>
+                </div>
+
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <div class="flex flex-row items-center gap-2 mb-2">
+                        <i data-lucide="eye" class="w-4 h-4 text-purple-400 flex-shrink-0"></i>
+                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Position Management</p>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-sm text-surface-200 font-mono">"Show my open MT5 positions"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Which of my MT5 trades are in profit?"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Show my losing MT5 positions"</p>
+                        <p class="text-sm text-surface-200 font-mono">"What pending orders do I have on MT5?"</p>
+                        <p class="text-sm text-surface-200 font-mono">"Delete all pending orders for BTCUSDz"</p>
                     </div>
                 </div>
 
@@ -501,7 +633,7 @@
                     <div class="space-y-2">
                         <p class="text-sm text-surface-200 font-mono">"What's my MT5 profit today?"</p>
                         <p class="text-sm text-surface-200 font-mono">"Show my MT5 trade history for this week"</p>
-                        <p class="text-sm text-surface-200 font-mono">"List all my open MT5 orders"</p>
+                        <p class="text-sm text-surface-200 font-mono">"How did my MT5 trades perform last 30 days?"</p>
                     </div>
                 </div>
             </div>
@@ -581,7 +713,7 @@
                     <tbody class="divide-y divide-surface-800">
                         <tr>
                             <td class="py-3 px-4 font-mono text-sm text-brand-400">mt5_mcp_server.py</td>
-                            <td class="py-3 px-4 text-sm text-surface-300">MT5 MCP server — 6 tools, port 5003</td>
+                            <td class="py-3 px-4 text-sm text-surface-300">MT5 MCP server — 13 tools, port 5003</td>
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-mono text-sm text-brand-400">app/mt5_routes.py</td>

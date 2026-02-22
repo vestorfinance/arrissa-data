@@ -43,8 +43,9 @@ mcp = FastMCP(
     "Arrissa MT5 Trading API",
     instructions=(
         "MetaTrader 5 (MT5) trading API via the Arrissa EA bridge. "
-        "Provides market data, candlestick chart images, order management, "
-        "trade history, and profit summaries — all from your MT5 terminal.\n\n"
+        "Provides market data with 30+ technical indicators, candlestick chart images, "
+        "order management with filters, position management, trade history, "
+        "and profit summaries — all from your MT5 terminal.\n\n"
         "IMPORTANT: api_key is pre-configured via environment variable — "
         "you do NOT need to ask the user for it, just omit it.\n\n"
         "NO ACCOUNT ID NEEDED: MT5 connects directly via the Expert Advisor (EA) "
@@ -57,7 +58,13 @@ mcp = FastMCP(
         "last-48-hours, last-3-days, last-7-days, last-14-days, last-30-days, "
         "today, yesterday, this-week, last-week, this-month, last-month, "
         "last-3-months, last-6-months, this-year, last-12-months, future, "
-        "or last-X-minutes (where X is 1-1440)."
+        "or last-X-minutes (where X is 1-1440).\n\n"
+        "TECHNICAL INDICATORS: The market data endpoint supports 30+ indicators "
+        "passed as URL parameters — RSI, MACD, Bollinger Bands, ATR, Stochastic, "
+        "Ichimoku, CCI, SAR, MFI, OBV, Alligator, Fractals, and more. "
+        "Multiple MAs (EMA, SMA, SMMA, LWMA) can be added simultaneously.\n\n"
+        "ORDER FILTERS: Get positions filtered by running/pending/closed, "
+        "profit/loss, specific symbol, or order comment."
     ),
 )
 
@@ -107,6 +114,7 @@ def mt5_get_market_data(
     count: int = 0,
     rangeType: str = "",
     volume: bool = False,
+    dataField: str = "",
     pretend_date: str = "",
     pretend_time: str = "",
 ) -> str:
@@ -126,7 +134,8 @@ def mt5_get_market_data(
         timeframe: Candle timeframe — M1, M5, M15, M30, H1, H4, D1, W1, MN1
         count: Number of bars to return (1-5000). Mutually exclusive with rangeType.
         rangeType: Time period — e.g. "last-7-days", "last-hour", "today", "last-30-minutes"
-        volume: Include volume data in each bar
+        volume: Include tick volume data in each bar
+        dataField: Return only a single field as array — "open", "high", "low", "close", or "volume"
         pretend_date: Simulate a different date (YYYY-MM-DD) — for historical analysis
         pretend_time: Simulate a different time (HH:MM) — used with pretend_date
     """
@@ -141,6 +150,180 @@ def mt5_get_market_data(
         params["rangeType"] = rangeType
     if volume:
         params["volume"] = "true"
+    if dataField:
+        params["dataField"] = dataField
+    if pretend_date:
+        params["pretend_date"] = pretend_date
+    if pretend_time:
+        params["pretend_time"] = pretend_time
+
+    result = _get("/api/mt5/market-data-api", params=params)
+    return _fmt(result)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MARKET DATA WITH TECHNICAL INDICATORS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+@mcp.tool()
+def mt5_get_market_data_with_indicators(
+    api_key: str = "",
+    symbol: str = "",
+    timeframe: str = "",
+    count: int = 0,
+    rangeType: str = "",
+    volume: bool = False,
+    dataField: str = "",
+    # Moving Averages (up to 5 each)
+    ma_1: str = "",
+    ma_2: str = "",
+    ma_3: str = "",
+    ema_1: str = "",
+    ema_2: str = "",
+    ema_3: str = "",
+    sma_1: str = "",
+    sma_2: str = "",
+    lwma_1: str = "",
+    smma_1: str = "",
+    # Oscillators
+    rsi: str = "",
+    stoch: str = "",
+    cci: str = "",
+    wpr: str = "",
+    mfi: str = "",
+    momentum: str = "",
+    demarker: str = "",
+    # Trend
+    macd: str = "",
+    sar: str = "",
+    ichimoku: str = "",
+    # Volatility
+    bb: str = "",
+    atr: str = "",
+    envelopes: str = "",
+    stddev: str = "",
+    # Volume
+    obv: str = "",
+    # Bill Williams
+    alligator: str = "",
+    fractals: bool = False,
+    ac: bool = False,
+    ao: bool = False,
+    pretend_date: str = "",
+    pretend_time: str = "",
+) -> str:
+    """
+    Get OHLCV candlestick bars from MT5 WITH technical indicators calculated by the EA.
+    This is the advanced version of mt5_get_market_data — use it when the user wants
+    indicators overlaid on their candle data.
+
+    30+ indicators are supported. Pass them as parameters with their settings.
+
+    MOVING AVERAGES — format: "type,period" or just "period" (defaults to SMA).
+      Types: e=EMA, s=SMA, sm=SMMA, l=LWMA.
+      Examples: ma_1="e,20" (EMA 20), ma_2="50" (SMA 50), ema_1="200".
+
+    OSCILLATORS:
+      rsi="14", stoch="5,3,3" (k,d,slowing), cci="14", wpr="14",
+      mfi="14", momentum="14", demarker="14"
+
+    TREND INDICATORS:
+      macd="12,26,9" (fast,slow,signal), sar="0.02,0.2" (step,max),
+      ichimoku="9,26,52" (tenkan,kijun,senkou)
+
+    VOLATILITY:
+      bb="20,0,2.0" (period,shift,deviation), atr="14",
+      envelopes="14,0.1" (period,deviation), stddev="20"
+
+    VOLUME: obv="0" (0=tick volume, 1=real volume)
+
+    BILL WILLIAMS: alligator="13,8,5" (jaw,teeth,lips), fractals=True, ac=True, ao=True
+
+    NOTE: Symbol names are CASE-SENSITIVE.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        symbol: MT5 trading symbol — case-sensitive (e.g. "BTCUSDz", "EURUSDm")
+        timeframe: Candle timeframe — M1, M5, M15, M30, H1, H4, D1, W1, MN1
+        count: Number of bars (1-5000). Mutually exclusive with rangeType.
+        rangeType: Time period — e.g. "last-7-days", "last-hour", "today"
+        volume: Include tick volume data in each bar
+        dataField: Return single field as array — open, high, low, close, volume
+        ma_1: Moving average 1 — "type,period" e.g. "e,20" (EMA 20) or "50" (SMA 50)
+        ma_2: Moving average 2
+        ma_3: Moving average 3
+        ema_1: EMA — period e.g. "20"
+        ema_2: EMA 2
+        ema_3: EMA 3
+        sma_1: SMA — period e.g. "50"
+        sma_2: SMA 2
+        lwma_1: LWMA — period
+        smma_1: SMMA — period
+        rsi: RSI period (e.g. "14")
+        stoch: Stochastic — "k,d,slowing" (e.g. "5,3,3")
+        cci: CCI period (e.g. "14")
+        wpr: Williams %R period (e.g. "14")
+        mfi: Money Flow Index period (e.g. "14")
+        momentum: Momentum period (e.g. "14")
+        demarker: DeMarker period (e.g. "14")
+        macd: MACD — "fast,slow,signal" (e.g. "12,26,9")
+        sar: Parabolic SAR — "step,maximum" (e.g. "0.02,0.2")
+        ichimoku: Ichimoku — "tenkan,kijun,senkou" (e.g. "9,26,52")
+        bb: Bollinger Bands — "period,shift,deviation" (e.g. "20,0,2.0")
+        atr: ATR period (e.g. "14")
+        envelopes: Envelopes — "period,deviation" (e.g. "14,0.1")
+        stddev: Standard Deviation period (e.g. "20")
+        obv: On Balance Volume — "0" for tick, "1" for real
+        alligator: Alligator — "jaw,teeth,lips" (e.g. "13,8,5")
+        fractals: Show Fractals (true/false)
+        ac: Show Accelerator Oscillator (true/false)
+        ao: Show Awesome Oscillator (true/false)
+        pretend_date: Historical date simulation (YYYY-MM-DD)
+        pretend_time: Historical time simulation (HH:MM)
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "symbol": symbol.strip(),
+        "timeframe": timeframe.strip().upper() if timeframe else "",
+    }
+    if count and count > 0:
+        params["count"] = count
+    if rangeType:
+        params["rangeType"] = rangeType
+    if volume:
+        params["volume"] = "true"
+    if dataField:
+        params["dataField"] = dataField
+
+    # Moving averages
+    indicator_map = {
+        "ma_1": ma_1, "ma_2": ma_2, "ma_3": ma_3,
+        "ema_1": ema_1, "ema_2": ema_2, "ema_3": ema_3,
+        "sma_1": sma_1, "sma_2": sma_2,
+        "lwma_1": lwma_1, "smma_1": smma_1,
+        # Oscillators
+        "rsi": rsi, "stoch": stoch, "cci": cci, "wpr": wpr,
+        "mfi": mfi, "momentum": momentum, "demarker": demarker,
+        # Trend
+        "macd": macd, "sar": sar, "ichimoku": ichimoku,
+        # Volatility
+        "bb": bb, "atr": atr, "envelopes": envelopes, "stddev": stddev,
+        # Volume
+        "obv": obv,
+        # Bill Williams
+        "alligator": alligator,
+    }
+    for k, v in indicator_map.items():
+        if v:
+            params[k] = v
+    if fractals:
+        params["fractals"] = "true"
+    if ac:
+        params["ac"] = "true"
+    if ao:
+        params["ao"] = "true"
+
     if pretend_date:
         params["pretend_date"] = pretend_date
     if pretend_time:
@@ -260,7 +443,7 @@ def mt5_get_chart_image(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# TRADING — Trade Actions
+# TRADING — Open Positions & Pending Orders
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
@@ -278,6 +461,7 @@ def mt5_trade(
 ) -> str:
     """
     Execute trading actions on MetaTrader 5 via the EA bridge.
+    Use this tool for OPENING new positions and placing pending orders.
 
     OPEN POSITIONS:
       action=BUY — Market buy. Requires: symbol, volume. Optional: sl, tp
@@ -289,36 +473,18 @@ def mt5_trade(
       action=BUY_STOP — Buy at higher price. Requires: symbol, volume, price. Optional: sl, tp
       action=SELL_STOP — Sell at lower price. Requires: symbol, volume, price. Optional: sl, tp
 
-    CLOSE POSITIONS:
-      action=CLOSE — Close by ticket or symbol. Requires: ticket OR symbol
-      action=CLOSE_ALL — Close all positions. Optional: symbol (to filter)
-      action=CLOSE_LOSS — Close all losing positions. Optional: symbol
-      action=CLOSE_PROFIT — Close all profitable positions. Optional: symbol
-
-    MODIFY POSITIONS:
-      action=MODIFY_TP — Set take profit. Requires: ticket, new_value (price)
-      action=MODIFY_SL — Set stop loss. Requires: ticket, new_value (price)
-      action=BREAK_EVEN — Move SL to entry price. Requires: ticket
-      action=BREAK_EVEN_ALL — Break even all positions. Optional: symbol
-      action=TRAIL_SL — Set trailing stop. Requires: ticket, new_value (points)
-
-    MANAGE ORDERS:
-      action=DELETE_ORDER — Cancel pending order. Requires: ticket
-      action=DELETE_ALL_ORDERS — Cancel all pending orders. Optional: symbol
-      action=MODIFY_ORDER — Change order price. Requires: ticket, new_value (price)
-
     NOTE: Symbol names are CASE-SENSITIVE — use exact MT5 symbol names.
 
     Args:
         api_key: Your Arrissa API key (auto-configured if omitted)
-        action: Trading action (BUY, SELL, BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP, CLOSE, CLOSE_ALL, CLOSE_LOSS, CLOSE_PROFIT, MODIFY_TP, MODIFY_SL, BREAK_EVEN, BREAK_EVEN_ALL, TRAIL_SL, DELETE_ORDER, DELETE_ALL_ORDERS, MODIFY_ORDER)
+        action: Trading action (BUY, SELL, BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP)
         symbol: MT5 trading symbol — case-sensitive (e.g. "BTCUSDz")
         volume: Trade volume in lots (e.g. "0.01") — required for opening trades
         sl: Stop loss price (absolute) — optional for open trades
         tp: Take profit price (absolute) — optional for open trades
         price: Limit/stop order price — required for pending orders
-        ticket: Position or order ID — required for close/modify by ticket
-        new_value: New value for modifications (price for TP/SL/ORDER, points for TRAIL_SL)
+        ticket: Position or order ID — for advanced use
+        new_value: New value for advanced use
     """
     params: dict[str, Any] = {
         "api_key": _key(api_key),
@@ -343,9 +509,188 @@ def mt5_trade(
     return _fmt(result)
 
 
+@mcp.tool()
+def mt5_close_positions(
+    api_key: str = "",
+    action: str = "",
+    symbol: str = "",
+    ticket: str = "",
+) -> str:
+    """
+    Close positions on MetaTrader 5 — by ticket, by symbol, or all at once.
+
+    CLOSE ACTIONS:
+      action=CLOSE — Close a single position. Requires: ticket OR symbol
+      action=CLOSE_ALL — Close ALL open positions. Optional: symbol (to filter by symbol)
+      action=CLOSE_LOSS — Close only LOSING positions. Optional: symbol (to filter)
+      action=CLOSE_PROFIT — Close only PROFITABLE positions. Optional: symbol (to filter)
+
+    NOTE: Symbol names are CASE-SENSITIVE.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        action: Close action — CLOSE, CLOSE_ALL, CLOSE_LOSS, CLOSE_PROFIT
+        symbol: MT5 symbol to filter by (case-sensitive). Use "ALL" or omit for all symbols.
+        ticket: Position ticket ID — required for CLOSE (single position)
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "action": action.strip().upper(),
+    }
+    if symbol:
+        params["symbol"] = symbol.strip()
+    if ticket:
+        params["ticket"] = ticket
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
+
+
+@mcp.tool()
+def mt5_modify_position(
+    api_key: str = "",
+    action: str = "",
+    ticket: str = "",
+    new_value: str = "",
+    symbol: str = "",
+) -> str:
+    """
+    Modify positions or pending orders on MetaTrader 5 — change SL, TP,
+    break even, trailing stop, or modify/delete pending orders.
+
+    MODIFY POSITIONS:
+      action=MODIFY_TP — Set/change take profit. Requires: ticket, new_value (price)
+      action=MODIFY_SL — Set/change stop loss. Requires: ticket, new_value (price)
+      action=BREAK_EVEN — Move SL to entry price. Requires: ticket
+      action=BREAK_EVEN_ALL — Break even ALL positions. Optional: symbol
+      action=TRAIL_SL — Set trailing stop in points. Requires: ticket, new_value (points distance)
+
+    MANAGE PENDING ORDERS:
+      action=DELETE_ORDER — Cancel a pending order. Requires: ticket
+      action=DELETE_ALL_ORDERS — Cancel ALL pending orders. Optional: symbol
+      action=MODIFY_ORDER — Change pending order price. Requires: ticket, new_value (new price)
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        action: Modify action — MODIFY_TP, MODIFY_SL, BREAK_EVEN, BREAK_EVEN_ALL, TRAIL_SL, DELETE_ORDER, DELETE_ALL_ORDERS, MODIFY_ORDER
+        ticket: Position or order ticket ID — required for most actions
+        new_value: New price for TP/SL/ORDER modifications, or points distance for TRAIL_SL
+        symbol: MT5 symbol to filter (for BREAK_EVEN_ALL, DELETE_ALL_ORDERS)
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "action": action.strip().upper(),
+    }
+    if ticket:
+        params["ticket"] = ticket
+    if new_value:
+        params["new_value"] = new_value
+    if symbol:
+        params["symbol"] = symbol.strip()
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
-# TRADING — Orders
+# ORDERS & POSITIONS — Filtered Views
 # ═══════════════════════════════════════════════════════════════════════════════
+
+
+@mcp.tool()
+def mt5_get_positions(
+    api_key: str = "",
+    filter_symbol: str = "",
+) -> str:
+    """
+    Get all currently OPEN (running) positions from MetaTrader 5.
+    Returns position details including symbol, volume, entry price, SL, TP, profit.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        filter_symbol: Filter by symbol (case-sensitive, e.g. "BTCUSDz"). Omit for all symbols.
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "filter_running": "true",
+    }
+    if filter_symbol:
+        params["filter_symbol"] = filter_symbol.strip()
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
+
+
+@mcp.tool()
+def mt5_get_pending_orders(
+    api_key: str = "",
+    filter_symbol: str = "",
+) -> str:
+    """
+    Get all PENDING orders from MetaTrader 5 (buy limit, sell limit,
+    buy stop, sell stop). These are orders waiting to be triggered.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        filter_symbol: Filter by symbol (case-sensitive). Omit for all symbols.
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "filter_pending": "true",
+    }
+    if filter_symbol:
+        params["filter_symbol"] = filter_symbol.strip()
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
+
+
+@mcp.tool()
+def mt5_get_profitable_orders(
+    api_key: str = "",
+    filter_symbol: str = "",
+) -> str:
+    """
+    Get only PROFITABLE open positions from MetaTrader 5.
+    Useful for reviewing winners, setting break-even, or taking partial profits.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        filter_symbol: Filter by symbol (case-sensitive). Omit for all symbols.
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "filter_profit": "true",
+    }
+    if filter_symbol:
+        params["filter_symbol"] = filter_symbol.strip()
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
+
+
+@mcp.tool()
+def mt5_get_losing_orders(
+    api_key: str = "",
+    filter_symbol: str = "",
+) -> str:
+    """
+    Get only LOSING open positions from MetaTrader 5.
+    Useful for risk review, deciding what to close, or cutting losses.
+
+    Args:
+        api_key: Your Arrissa API key (auto-configured if omitted)
+        filter_symbol: Filter by symbol (case-sensitive). Omit for all symbols.
+    """
+    params: dict[str, Any] = {
+        "api_key": _key(api_key),
+        "filter_loss": "true",
+    }
+    if filter_symbol:
+        params["filter_symbol"] = filter_symbol.strip()
+
+    result = _get("/api/mt5/order-api", params=params)
+    return _fmt(result)
 
 
 @mcp.tool()
@@ -360,18 +705,19 @@ def mt5_get_orders(
     filter_comment: str = "",
 ) -> str:
     """
-    Get orders from MetaTrader 5. By default returns all orders.
-    Use filters to narrow results.
+    Get orders from MetaTrader 5 with flexible filters. By default returns ALL orders.
+    Use the specific tools (mt5_get_positions, mt5_get_pending_orders, etc.) for
+    common queries, or use this tool for custom combined filters.
 
     Args:
         api_key: Your Arrissa API key (auto-configured if omitted)
-        filter_running: Show only running (open) orders
+        filter_running: Show only running (open) positions
         filter_pending: Show only pending orders
-        filter_closed: Show only closed orders
-        filter_profit: Show only profitable orders
-        filter_loss: Show only losing orders
+        filter_closed: Show only closed/filled orders
+        filter_profit: Show only profitable positions
+        filter_loss: Show only losing positions
         filter_symbol: Filter by symbol (case-sensitive, e.g. "BTCUSDz")
-        filter_comment: Filter by order comment
+        filter_comment: Filter by order comment text
     """
     params: dict[str, Any] = {"api_key": _key(api_key)}
     if filter_running:
@@ -404,7 +750,8 @@ def mt5_get_trade_history(
     history: str = "",
 ) -> str:
     """
-    Get trade history from MetaTrader 5.
+    Get trade history from MetaTrader 5 — recently filled/closed trades
+    with timestamps, entry/exit prices, profit, and trade details.
 
     Args:
         api_key: Your Arrissa API key (auto-configured if omitted)
@@ -425,6 +772,7 @@ def mt5_get_profit_summary(
 ) -> str:
     """
     Get profit/loss summary from MetaTrader 5 for a time period.
+    Returns total P&L, number of trades, win rate, and breakdown.
 
     Args:
         api_key: Your Arrissa API key (auto-configured if omitted)
