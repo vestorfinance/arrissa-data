@@ -112,14 +112,22 @@
             <!-- API Key Display -->
             <div class="flex flex-row items-center gap-3">
                 <div class="flex-1 relative">
-                    <input id="apiKeyField" type="text" readonly value="{{ api_key }}"
+                    <input id="apiKeyField" type="password" readonly value="{{ api_key }}"
                         class="w-full px-4 py-3 bg-surface-800 border border-surface-700 rounded-xl text-white font-mono text-sm
-                               focus:outline-none select-all pr-12">
-                    <button onclick="copyApiKey()" id="copyBtn" type="button"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-white transition"
-                        title="Copy to clipboard">
-                        <i data-lucide="copy" class="w-4 h-4"></i>
-                    </button>
+                               focus:outline-none select-all pr-20">
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex flex-row items-center gap-2">
+                        <button onclick="toggleApiKeyVisibility()" id="toggleBtn" type="button"
+                            class="text-surface-400 hover:text-white transition"
+                            title="Show/hide API key">
+                            <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                            <i id="eyeOffIcon" data-lucide="eye-off" class="w-4 h-4 hidden"></i>
+                        </button>
+                        <button onclick="copyApiKey()" id="copyBtn" type="button"
+                            class="text-surface-400 hover:text-white transition"
+                            title="Copy to clipboard">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -198,6 +206,21 @@
 </div>
 
 <script>
+function toggleApiKeyVisibility() {
+    const field = document.getElementById('apiKeyField');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const eyeOffIcon = document.getElementById('eyeOffIcon');
+    if (field.type === 'password') {
+        field.type = 'text';
+        eyeIcon.classList.add('hidden');
+        eyeOffIcon.classList.remove('hidden');
+    } else {
+        field.type = 'password';
+        eyeIcon.classList.remove('hidden');
+        eyeOffIcon.classList.add('hidden');
+    }
+}
+
 function copyApiKey() {
     const field = document.getElementById('apiKeyField');
     navigator.clipboard.writeText(field.value).then(() => {
