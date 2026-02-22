@@ -651,25 +651,23 @@ def mt5_get():
                 pass
 
     # ── 4) No pending request & no query params or invalid param combo ──
-    debug_log("No pending request and no query params - returning specific error")
-    # Try to give specific missing param errors
+    debug_log("No pending request and no query params - returning laser-specific error")
     missing = []
     if not symbol:
         missing.append("symbol")
-    if not (range_type or (timeframe and count)):
-        if not range_type:
-            missing.append("rangeType (or timeframe/count)")
+    if not range_type and not timeframe:
+        missing.append("rangeType or timeframe")
+    if (timeframe and not count) or (count and not timeframe):
         if not timeframe:
-            missing.append("timeframe (or rangeType)")
+            missing.append("timeframe")
         if not count:
-            missing.append("count (or rangeType)")
+            missing.append("count")
     if missing:
         return jsonify({
-            "error": "Missing required parameter(s): " + ", ".join(missing),
-            "details": "You must provide at least 'symbol' and 'rangeType', or 'symbol', 'timeframe', and 'count'. See https://data.arrissadata.com/api/mt5/market-data for usage."
+            "error": "Missing required parameter(s): " + ", ".join(missing)
         }), 400
     return jsonify({
-        "error": "Invalid or incomplete parameters. See https://data.arrissadata.com/api/mt5/market-data for usage."
+        "error": "Invalid or incomplete parameters."
     }), 400
 
 
