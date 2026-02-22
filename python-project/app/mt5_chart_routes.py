@@ -18,10 +18,9 @@ import os
 import re
 import json
 import time
-import uuid
 import logging
+import traceback
 from datetime import datetime, timezone
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 
 import requests as http_requests
 from flask import Blueprint, request, jsonify, send_file
@@ -36,10 +35,24 @@ mt5_chart_bp = Blueprint("mt5_chart", __name__, url_prefix="/api/mt5")
 
 VALID_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"}
 
-# Queue directory (same as mt5_routes.py)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-QUEUE_DIR = os.path.join(BASE_DIR, "mt5_queue")
-os.makedirs(QUEUE_DIR, exist_ok=True)
+
+# ── Dedicated debug log file ────────────────────────────────────────────
+CHART_DEBUG_FILE = os.path.join(BASE_DIR, "mt5-chart-debug.log")
+
+
+def _chart_log(msg: str):
+    """Write a timestamped line to the chart debug log. Always enabled."""
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    line = f"[{ts}] {msg}\n"
+    try:
+        with open(CHART_DEBUG_FILE, "a") as f:
+            f.write(line)
+            f.flush()
+    except OSError:
+        pass
+    # Also emit to Flask logger for journalctl visibility
+    logger.info(f"[CHART-DEBUG] {msg}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -62,62 +75,67 @@ def _authenticate(params: dict):
     return None
 
 
-def _fetch_mt5_candles_direct(symbol, timeframe, count=None, range_type=None,
-                              volume=True, pretend_date=None, pretend_time=None):
+def _fetch_mt5_candles(api_key, symbol, timeframe, count=None, range_type=None,
+                       volume=True, pretend_date=None, pretend_time=None):
     """
-    Enqueue a .req.json file directly into the MT5 queue, poll for .res.json.
-    This bypasses the HTTP layer entirely — no self-referencing request.
+    Fetch candles by calling the Market Data API via HTTP on localhost:5001.
+    Simple: send params → get JSON → extract candles.
     """
-    request_id = f"chart_{uuid.uuid4().hex}"
-    req_file = os.path.join(QUEUE_DIR, f"{request_id}.req.json")
-    res_file = os.path.join(QUEUE_DIR, f"{request_id}.res.json")
+    url = "http://127.0.0.1:5001/api/mt5/market-data-api"
+    params = {"api_key": api_key, "symbol": symbol}
 
-    request_data = {
-        "request_id": request_id,
-        "symbol": symbol,
-        "timeframe": timeframe,
-    }
+    if timeframe:
+        params["timeframe"] = timeframe
     if count is not None:
-        request_data["count"] = int(count)
+        params["count"] = int(count)
     if range_type:
-        request_data["rangeType"] = range_type
+        params["rangeType"] = range_type
     if volume:
-        request_data["volume"] = "true"
+        params["volume"] = "true"
     if pretend_date:
-        request_data["pretend_date"] = pretend_date
+        params["pretend_date"] = pretend_date
     if pretend_time:
-        request_data["pretend_time"] = pretend_time
+        params["pretend_time"] = pretend_time
 
-    with open(req_file, "w") as f:
-        json.dump(request_data, f)
+    _chart_log(f"FETCH >>> GET {url}")
+    _chart_log(f"FETCH >>> params: {json.dumps(params)}")
 
-    # Poll for response (up to 240s)
-    start = time.time()
-    while time.time() - start < 240:
-        if os.path.isfile(res_file):
-            try:
-                with open(res_file, "r") as f:
-                    response = json.load(f)
-            except (json.JSONDecodeError, OSError):
-                time.sleep(0.2)
-                continue
-            if response.get("request_id") == request_id:
-                try:
-                    os.unlink(res_file)
-                except OSError:
-                    pass
-                candles = response.get("candles", [])
-                if not candles:
-                    return None, "No candle data returned from MT5 EA"
-                return candles, None
-        time.sleep(0.2)
-
-    # Clean up req file on timeout
     try:
-        os.unlink(req_file)
-    except OSError:
-        pass
-    return None, "Timeout waiting for MT5 EA data"
+        resp = http_requests.get(url, params=params, timeout=250)
+        _chart_log(f"FETCH <<< status={resp.status_code}, content-length={len(resp.content)}")
+    except Exception as exc:
+        _chart_log(f"FETCH <<< EXCEPTION: {exc}")
+        _chart_log(traceback.format_exc())
+        return None, f"Failed to reach market data API: {exc}"
+
+    if resp.status_code != 200:
+        body_preview = resp.text[:500]
+        _chart_log(f"FETCH <<< non-200 body: {body_preview}")
+        return None, f"Market data API returned {resp.status_code}: {body_preview}"
+
+    try:
+        data = resp.json()
+    except Exception as exc:
+        _chart_log(f"FETCH <<< JSON decode error: {exc}")
+        return None, f"Market data API returned invalid JSON: {exc}"
+
+    _chart_log(f"FETCH <<< JSON keys: {list(data.keys())}")
+
+    # Extract candles — response is wrapped in vestor_data
+    vestor = data.get("vestor_data", data)
+    candles = vestor.get("candles", [])
+
+    _chart_log(f"FETCH <<< candles count: {len(candles)}")
+    if candles:
+        _chart_log(f"FETCH <<< first candle: {json.dumps(candles[0])}")
+        _chart_log(f"FETCH <<< last candle:  {json.dumps(candles[-1])}")
+
+    if not candles:
+        err_msg = vestor.get("error", "No candle data returned")
+        _chart_log(f"FETCH <<< no candles, error: {err_msg}")
+        return None, err_msg
+
+    return candles, None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -126,22 +144,47 @@ def _fetch_mt5_candles_direct(symbol, timeframe, count=None, range_type=None,
 
 @mt5_chart_bp.route("/chart-image", methods=["GET"], strict_slashes=False)
 def mt5_chart_image():
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import matplotlib.dates as mdates
-    import matplotlib.ticker as mticker
-    from matplotlib.patches import FancyBboxPatch, Rectangle
-    from matplotlib.lines import Line2D
-    import mplfinance as mpf
-    import pandas as pd
+    _chart_log("=" * 70)
+    _chart_log("REQUEST RECEIVED: /api/mt5/chart-image")
+    _chart_log(f"REQUEST URL: {request.url}")
+    _chart_log(f"REQUEST args: {dict(request.args)}")
+    _chart_log(f"REQUEST remote_addr: {request.remote_addr}")
+
+    try:
+        return _mt5_chart_image_inner()
+    except Exception as exc:
+        _chart_log(f"UNHANDLED EXCEPTION: {exc}")
+        _chart_log(traceback.format_exc())
+        _chart_log("=" * 70)
+        return jsonify({"error": f"Internal server error: {exc}"}), 500
+
+
+def _mt5_chart_image_inner():
+    import traceback as tb
+
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import matplotlib.dates as mdates
+        import matplotlib.ticker as mticker
+        from matplotlib.patches import FancyBboxPatch, Rectangle
+        from matplotlib.lines import Line2D
+        import mplfinance as mpf
+        import pandas as pd
+        _chart_log("IMPORTS OK (matplotlib, mplfinance, pandas)")
+    except Exception as exc:
+        _chart_log(f"IMPORT FAILED: {exc}")
+        return jsonify({"error": f"Server import error: {exc}"}), 500
 
     params = dict(request.args)
 
     # ── Auth ─────────────────────────────────────────────────────────────
     auth_err = _authenticate(params)
     if auth_err:
+        _chart_log("AUTH FAILED — returning 401")
         return auth_err
+    _chart_log("AUTH OK")
 
     # ── Required params ──────────────────────────────────────────────────
     symbol = params.get("symbol", "").strip().upper()
@@ -262,9 +305,12 @@ def mt5_chart_image():
         count = count + max_ma - 1
 
     # ═════════════════════════════════════════════════════════════════════
-    #  Fetch candles from the MT5 EA via the file queue (directly)
+    #  Fetch candles via HTTP call to Market Data API
     # ═════════════════════════════════════════════════════════════════════
-    candles, err = _fetch_mt5_candles_direct(
+    _chart_log(f"FETCHING candles: symbol={symbol} timeframe={timeframe} count={count} range_type={range_type}")
+    api_key_val = params.get("api_key", "")
+    candles, err = _fetch_mt5_candles(
+        api_key=api_key_val,
         symbol=symbol,
         timeframe=timeframe,
         count=count,
@@ -274,18 +320,23 @@ def mt5_chart_image():
         pretend_time=params.get("pretend_time"),
     )
     if err:
+        _chart_log(f"FETCH ERROR: {err}")
         code = 504 if "Timeout" in err else 404
         return jsonify({"error": err}), code
+    _chart_log(f"FETCH SUCCESS: {len(candles)} candles received")
 
     # ═════════════════════════════════════════════════════════════════════
     #  Build DataFrame
     # ═════════════════════════════════════════════════════════════════════
+    _chart_log("PARSING candles into DataFrame...")
     dates = []
     opens = []
     highs = []
     lows = []
     closes = []
     volumes = []
+
+    parse_errors = 0
 
     for c in candles:
         # Support multiple candle formats from the EA
@@ -296,6 +347,7 @@ def mt5_chart_image():
         # Format 5: {"t": 1737507600000, "o": 1.1, ...}     (TradeLocker-style)
         t = c.get("time") or c.get("t")
         if t is None:
+            parse_errors += 1
             continue
 
         if isinstance(t, str):
@@ -311,12 +363,14 @@ def mt5_chart_image():
                 except ValueError:
                     continue
             if dt is None:
+                parse_errors += 1
                 continue
         elif isinstance(t, (int, float)):
             # If timestamp > 1e12, it's milliseconds
             ts = t / 1000 if t > 1e12 else t
             dt = datetime.fromtimestamp(ts, tz=timezone.utc)
         else:
+            parse_errors += 1
             continue
 
         dates.append(dt)
@@ -327,7 +381,11 @@ def mt5_chart_image():
         volumes.append(float(c.get("volume") or c.get("tick_volume") or c.get("v", 0)))
 
     if not dates:
+        _chart_log(f"PARSE FAILED: 0 valid dates from {len(candles)} candles, {parse_errors} parse errors")
         return jsonify({"error": "No valid candle data to chart"}), 404
+
+    _chart_log(f"PARSED OK: {len(dates)} candles, {parse_errors} parse errors")
+    _chart_log(f"PARSED date range: {dates[0]} → {dates[-1]}")
 
     df = pd.DataFrame({
         "Date": dates,
@@ -681,11 +739,16 @@ def mt5_chart_image():
     # ═════════════════════════════════════════════════════════════════════
     #  Render PNG
     # ═════════════════════════════════════════════════════════════════════
+    _chart_log(f"RENDERING: {width}x{height} theme={theme} volume={show_volume}")
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=dpi, bbox_inches="tight",
                 facecolor=fig.get_facecolor(), edgecolor="none")
     plt.close(fig)
     buf.seek(0)
+    png_size = buf.getbuffer().nbytes
+    _chart_log(f"RENDER DONE: PNG size={png_size} bytes")
+    _chart_log(f"SENDING image/png response for {symbol}_{timeframe}_mt5.png")
+    _chart_log("=" * 70)
 
     return send_file(buf, mimetype="image/png",
                      download_name=f"{symbol}_{timeframe}_mt5.png")
