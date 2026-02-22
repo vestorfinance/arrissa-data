@@ -295,23 +295,29 @@ def mt5_chart_image():
 
     for c in candles:
         # Support multiple candle formats from the EA
-        # Format 1: {"time": "2026-01-10 10:00:00", "open": 1.1, ...}
-        # Format 2: {"time": 1737507600, "open": 1.1, ...}  (unix timestamp)
-        # Format 3: {"t": 1737507600000, "o": 1.1, ...}     (TradeLocker-style)
+        # Format 1: {"time": "Sat 2026.02.21 16:00", ...}   (MT5 EA with dayOfWeek)
+        # Format 2: {"time": "2026.02.21 16:00", ...}       (MT5 EA without dayOfWeek)
+        # Format 3: {"time": "2026-01-10 10:00:00", ...}    (ISO-ish)
+        # Format 4: {"time": 1737507600, ...}               (unix timestamp)
+        # Format 5: {"t": 1737507600000, "o": 1.1, ...}     (TradeLocker-style)
         t = c.get("time") or c.get("t")
         if t is None:
             continue
 
         if isinstance(t, str):
-            try:
-                dt = datetime.strptime(t, "%Y-%m-%d %H:%M:%S")
-                dt = dt.replace(tzinfo=timezone.utc)
-            except ValueError:
+            dt = None
+            # Strip day-of-week prefix: "Sat 2026.02.21 16:00" → "2026.02.21 16:00"
+            t_clean = re.sub(r"^[A-Za-z]{3}\s+", "", t.strip())
+            for fmt in ("%Y.%m.%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M",
+                        "%Y.%m.%d %H:%M:%S"):
                 try:
-                    dt = datetime.strptime(t, "%Y.%m.%d %H:%M")
+                    dt = datetime.strptime(t_clean, fmt)
                     dt = dt.replace(tzinfo=timezone.utc)
+                    break
                 except ValueError:
                     continue
+            if dt is None:
+                continue
         elif isinstance(t, (int, float)):
             # If timestamp > 1e12, it's milliseconds
             ts = t / 1000 if t > 1e12 else t
