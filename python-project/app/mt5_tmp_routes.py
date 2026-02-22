@@ -151,8 +151,9 @@ def mt5_tmp_search():
         # FAISS search
         results = idx.search(query, top_k=top_k, threshold=threshold, category=category)
 
-        # Enrich results with required/optional fields and sample_url
+        # Build slim response — only the fields an agent needs to call the tool
         conn = _get_connection_context()
+        slim_tools = []
         for tool in results:
             params = tool.get("parameters") or {}
             required = []
@@ -165,10 +166,9 @@ def mt5_tmp_search():
                         optional.append(pname)
                 else:
                     optional.append(pname)
-            tool["required"] = required
-            tool["optional"] = optional
 
             endpoint = tool.get("endpoint", "")
+            sample_url = ""
             if endpoint:
                 sample_parts = [f"{conn['base_url']}{endpoint}?"]
                 for rp in required:
@@ -176,12 +176,23 @@ def mt5_tmp_search():
                         sample_parts.append(f"api_key={conn['api_key']}")
                     else:
                         sample_parts.append(f"{rp}={{YOUR_{rp.upper()}}}")
-                tool["sample_url"] = sample_parts[0] + "&".join(sample_parts[1:])
+                sample_url = sample_parts[0] + "&".join(sample_parts[1:])
+
+            slim_tools.append({
+                "name": tool.get("name"),
+                "description": tool.get("description", ""),
+                "endpoint": endpoint,
+                "method": tool.get("method", "GET"),
+                "required": required,
+                "optional": optional,
+                "sample_url": sample_url,
+                "score": tool.get("score", 0),
+            })
 
         return jsonify({
             "query": query,
-            "tools": results,
-            "count": len(results),
+            "tools": slim_tools,
+            "count": len(slim_tools),
             "provider": get_mt5_provider_info()["provider"],
             "platform": "mt5",
             "connection": _get_connection_context(),

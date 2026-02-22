@@ -168,8 +168,9 @@ def tmp_search():
         # FAISS search — one embedding call + fast ANN lookup
         results = idx.search(query, top_k=top_k, threshold=threshold, category=category)
 
-        # Enrich results with required fields and sample_url
+        # Build slim response — only the fields an agent needs to call the tool
         conn = _get_connection_context()
+        slim_tools = []
         for tool in results:
             params = tool.get("parameters") or {}
             required = []
@@ -181,13 +182,11 @@ def tmp_search():
                     else:
                         optional.append(pname)
                 else:
-                    # Legacy flat format — treat as optional
                     optional.append(pname)
-            tool["required"] = required
-            tool["optional"] = optional
 
             # Build sample_url so the agent can construct the call immediately
             endpoint = tool.get("endpoint", "")
+            sample_url = ""
             if endpoint:
                 sample_parts = [f"{conn['base_url']}{endpoint}?"]
                 for rp in required:
@@ -197,12 +196,23 @@ def tmp_search():
                         sample_parts.append(f"arrissa_account_id={conn['arrissa_account_id']}")
                     else:
                         sample_parts.append(f"{rp}={{YOUR_{rp.upper()}}}")
-                tool["sample_url"] = sample_parts[0] + "&".join(sample_parts[1:])
+                sample_url = sample_parts[0] + "&".join(sample_parts[1:])
+
+            slim_tools.append({
+                "name": tool.get("name"),
+                "description": tool.get("description", ""),
+                "endpoint": endpoint,
+                "method": tool.get("method", "GET"),
+                "required": required,
+                "optional": optional,
+                "sample_url": sample_url,
+                "score": tool.get("score", 0),
+            })
 
         return jsonify({
             "query": query,
-            "tools": results,
-            "count": len(results),
+            "tools": slim_tools,
+            "count": len(slim_tools),
             "provider": get_provider_info()["provider"],
             "connection": _get_connection_context(),
         })
