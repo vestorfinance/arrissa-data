@@ -18,11 +18,11 @@ import os
 import re
 import json
 import time
+import uuid
 import logging
 import traceback
 from datetime import datetime, timezone
 
-import requests as http_requests
 from flask import Blueprint, request, jsonify, send_file
 
 from app.config import API_KEY
@@ -36,6 +36,8 @@ mt5_chart_bp = Blueprint("mt5_chart", __name__, url_prefix="/api/mt5")
 VALID_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+QUEUE_DIR = os.path.join(BASE_DIR, "mt5_queue")
+os.makedirs(QUEUE_DIR, exist_ok=True)
 
 # ── Dedicated debug log file ────────────────────────────────────────────
 CHART_DEBUG_FILE = os.path.join(BASE_DIR, "mt5-chart-debug.log")
@@ -75,80 +77,83 @@ def _authenticate(params: dict):
     return None
 
 
-def _fetch_mt5_candles(api_key, symbol, timeframe, count=None, range_type=None,
+def _fetch_mt5_candles(symbol, timeframe, count=None, range_type=None,
                        volume=True, pretend_date=None, pretend_time=None):
     """
-    Fetch candles by calling the Market Data API via HTTP using the user's
-    configured base URL (site_url from settings).
+    Write a .req.json directly into the queue, poll for .res.json.
+    Same queue the EA already polls — no HTTP self-call, no extra worker.
     """
-    # Resolve base URL from user's site_url setting
-    base_url = "https://data.arrissadata.com"  # fallback
-    if api_key:
-        db = SessionLocal()
-        try:
-            user = db.query(User).filter(User.api_key == api_key).first()
-            if user and user.site_url:
-                base_url = user.site_url.rstrip("/")
-        except Exception:
-            pass
-        finally:
-            db.close()
+    request_id = f"chart_{uuid.uuid4().hex}"
+    req_file = os.path.join(QUEUE_DIR, f"{request_id}.req.json")
+    res_file = os.path.join(QUEUE_DIR, f"{request_id}.res.json")
 
-    url = f"{base_url}/api/mt5/market-data-api"
-    params = {"api_key": api_key, "symbol": symbol}
-
-    if timeframe:
-        params["timeframe"] = timeframe
+    request_data = {
+        "request_id": request_id,
+        "symbol": symbol,
+        "timeframe": timeframe,
+    }
     if count is not None:
-        params["count"] = int(count)
+        request_data["count"] = int(count)
     if range_type:
-        params["rangeType"] = range_type
+        request_data["rangeType"] = range_type
     if volume:
-        params["volume"] = "true"
+        request_data["volume"] = "true"
     if pretend_date:
-        params["pretend_date"] = pretend_date
+        request_data["pretend_date"] = pretend_date
     if pretend_time:
-        params["pretend_time"] = pretend_time
+        request_data["pretend_time"] = pretend_time
 
-    _chart_log(f"FETCH >>> GET {url}")
-    _chart_log(f"FETCH >>> params: {json.dumps(params)}")
+    _chart_log(f"FETCH >>> writing {req_file}")
+    _chart_log(f"FETCH >>> request_data: {json.dumps(request_data)}")
 
+    with open(req_file, "w") as f:
+        json.dump(request_data, f)
+
+    # Poll for response (up to 240s, check every 200ms)
+    start = time.time()
+    while time.time() - start < 240:
+        if os.path.isfile(res_file):
+            try:
+                with open(res_file, "r") as f:
+                    response = json.load(f)
+            except (json.JSONDecodeError, OSError):
+                time.sleep(0.2)
+                continue
+
+            elapsed = time.time() - start
+            _chart_log(f"FETCH <<< got response in {elapsed:.1f}s")
+
+            try:
+                os.unlink(res_file)
+            except OSError:
+                pass
+
+            # Extract candles from response
+            candles = response.get("candles", [])
+            if not candles:
+                vestor = response.get("vestor_data", {})
+                candles = vestor.get("candles", [])
+
+            _chart_log(f"FETCH <<< candles count: {len(candles)}")
+            if candles:
+                _chart_log(f"FETCH <<< first candle: {json.dumps(candles[0])}")
+
+            if not candles:
+                err_msg = response.get("error", "No candle data returned from MT5 EA")
+                _chart_log(f"FETCH <<< no candles, error: {err_msg}")
+                return None, err_msg
+
+            return candles, None
+        time.sleep(0.2)
+
+    # Timeout — clean up
+    elapsed = time.time() - start
+    _chart_log(f"FETCH <<< TIMEOUT after {elapsed:.1f}s — .res.json never appeared")
     try:
-        resp = http_requests.get(url, params=params, timeout=250)
-        _chart_log(f"FETCH <<< status={resp.status_code}, content-length={len(resp.content)}")
-    except Exception as exc:
-        _chart_log(f"FETCH <<< EXCEPTION: {exc}")
-        _chart_log(traceback.format_exc())
-        return None, f"Failed to reach market data API: {exc}"
-
-    if resp.status_code != 200:
-        body_preview = resp.text[:500]
-        _chart_log(f"FETCH <<< non-200 body: {body_preview}")
-        return None, f"Market data API returned {resp.status_code}: {body_preview}"
-
-    try:
-        data = resp.json()
-    except Exception as exc:
-        _chart_log(f"FETCH <<< JSON decode error: {exc}")
-        return None, f"Market data API returned invalid JSON: {exc}"
-
-    _chart_log(f"FETCH <<< JSON keys: {list(data.keys())}")
-
-    # Extract candles — response is wrapped in vestor_data
-    vestor = data.get("vestor_data", data)
-    candles = vestor.get("candles", [])
-
-    _chart_log(f"FETCH <<< candles count: {len(candles)}")
-    if candles:
-        _chart_log(f"FETCH <<< first candle: {json.dumps(candles[0])}")
-        _chart_log(f"FETCH <<< last candle:  {json.dumps(candles[-1])}")
-
-    if not candles:
-        err_msg = vestor.get("error", "No candle data returned")
-        _chart_log(f"FETCH <<< no candles, error: {err_msg}")
-        return None, err_msg
-
-    return candles, None
+        os.unlink(req_file)
+    except OSError:
+        pass
+    return None, "Timeout waiting for MT5 EA data"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -321,9 +326,7 @@ def _mt5_chart_image_inner():
     #  Fetch candles via HTTP call to Market Data API
     # ═════════════════════════════════════════════════════════════════════
     _chart_log(f"FETCHING candles: symbol={symbol} timeframe={timeframe} count={count} range_type={range_type}")
-    api_key_val = params.get("api_key", "")
     candles, err = _fetch_mt5_candles(
-        api_key=api_key_val,
         symbol=symbol,
         timeframe=timeframe,
         count=count,
