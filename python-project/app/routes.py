@@ -47,6 +47,10 @@ app.jinja_env.globals["app_name"] = APP_NAME
 from app.tmp_routes import tmp_bp
 app.register_blueprint(tmp_bp)
 
+# Register MT5 TMP (separate from TradeLocker TMP) blueprint
+from app.mt5_tmp_routes import mt5_tmp_bp
+app.register_blueprint(mt5_tmp_bp)
+
 # Register MT5 Market Data API blueprint
 from app.mt5_routes import mt5_bp
 app.register_blueprint(mt5_bp)

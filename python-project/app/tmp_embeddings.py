@@ -194,14 +194,14 @@ def get_faiss_index() -> FAISSToolIndex:
 
 
 def rebuild_faiss_index():
-    """Rebuild the FAISS index from the database."""
+    """Rebuild the FAISS index from the database (TradeLocker tools only — excludes mt5_*)."""
     global _faiss_index
     from app.database import SessionLocal
     from app.models.tmp_tool import TMPTool
 
     db = SessionLocal()
     try:
-        tools = db.query(TMPTool).all()
+        tools = db.query(TMPTool).filter(~TMPTool.category.like("mt5_%")).all()
         tool_dicts = []
         for t in tools:
             tool_dicts.append({
