@@ -158,12 +158,16 @@ def mt5_tmp_search():
             params = tool.get("parameters") or {}
             required = []
             optional = []
+            param_details = {}  # name -> description (so LLM knows valid values)
             for pname, pinfo in params.items():
                 if isinstance(pinfo, dict):
+                    desc = pinfo.get("description", "")
                     if pinfo.get("required"):
                         required.append(pname)
                     else:
                         optional.append(pname)
+                    if desc and pname != "api_key":
+                        param_details[pname] = desc
                 else:
                     optional.append(pname)
 
@@ -185,6 +189,7 @@ def mt5_tmp_search():
                 "method": tool.get("method", "GET"),
                 "required": required,
                 "optional": optional,
+                "parameters": param_details,
                 "sample_url": sample_url,
                 "score": tool.get("score", 0),
             })
