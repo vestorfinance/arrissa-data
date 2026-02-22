@@ -50,10 +50,28 @@ MT5_TOOLS = [
             "timeframe": {"type": "str", "required": False, "description": "Candle timeframe: M1, M5, M15, M30, H1, H4, D1, W1, MN1"},
             "count": {"type": "int", "required": False, "description": "Number of bars (1-5000). Mutually exclusive with rangeType"},
             "rangeType": {"type": "str", "required": False, "description": "Time period e.g. last-7-days, last-hour, today. Mutually exclusive with count"},
-            "volume": {"type": "bool", "required": False, "description": "Include tick volume data"},
+            "volume": {"type": "bool", "required": False, "description": "Include tick volume data (true/false/1/0)"},
+            "candle-volume": {"type": "bool", "required": False, "description": "Alternative param for volume (true/false/1/0)"},
+            "candlevolume": {"type": "bool", "required": False, "description": "Alternative param for volume (true/false/1/0)"},
             "dataField": {"type": "str", "required": False, "description": "Return single field as array: open, high, low, close, volume"},
             "pretend_date": {"type": "str", "required": False, "description": "Simulate different date (YYYY-MM-DD)"},
             "pretend_time": {"type": "str", "required": False, "description": "Simulate different time (HH:MM)"},
+        },
+        "parameter_values": {
+            "timeframe": ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"],
+            "count": "1–5000",
+            "rangeType": [
+                "last-X-minutes (X=1–1440)", "last-hour", "last-6-hours", "last-12-hours", "last-48-hours",
+                "last-3-days", "last-4-days", "last-5-days", "last-7-days", "last-14-days", "last-30-days",
+                "today", "yesterday", "this-week", "last-week", "this-month", "last-month", "last-3-months",
+                "last-6-months", "this-year", "last-12-months", "future"
+            ],
+            "dataField": ["open", "high", "low", "close", "volume"],
+            "volume": ["true", "false", "1", "0"],
+            "candle-volume": ["true", "false", "1", "0"],
+            "candlevolume": ["true", "false", "1", "0"],
+            "pretend_date": "YYYY-MM-DD (valid date)",
+            "pretend_time": "HH:MM (24h, valid time)"
         },
     },
     {
