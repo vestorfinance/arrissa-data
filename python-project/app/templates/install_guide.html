@@ -163,7 +163,7 @@
                         <button onclick="copyBlock('cmd-3')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
                     </div>
                     <div class="p-4">
-                        <p class="text-sm text-gray-400 mb-3">Creates systemd services so Arrissa starts automatically on boot.</p>
+                        <p class="text-sm text-gray-400 mb-3">Creates systemd services so Arrissa starts automatically on boot. Includes the main API, TradeLocker MCP, and MT5 MCP servers.</p>
                         <pre id="cmd-3" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"></pre>
                     </div>
                 </div>
@@ -177,7 +177,7 @@
                         <button onclick="copyBlock('cmd-4')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
                     </div>
                     <div class="p-4">
-                        <p class="text-sm text-gray-400 mb-3">Sets up Caddy with automatic HTTPS. Also configures the MCP SSE endpoint.</p>
+                        <p class="text-sm text-gray-400 mb-3">Sets up Caddy with automatic HTTPS. Configures reverse proxy for the API, TradeLocker MCP, and MT5 MCP SSE endpoints.</p>
                         <pre id="cmd-4" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"></pre>
                     </div>
                 </div>
@@ -191,7 +191,7 @@
                         <button onclick="copyBlock('cmd-5')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
                     </div>
                     <div class="p-4">
-                        <p class="text-sm text-gray-400 mb-3">Starts all services. After this, open your URL in a browser to complete setup.</p>
+                        <p class="text-sm text-gray-400 mb-3">Starts all services, seeds TMP tool registries, and verifies everything is running. After this, open your URL in a browser to complete setup.</p>
                         <pre id="cmd-5" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"></pre>
                     </div>
                 </div>
@@ -216,7 +216,13 @@
                     </div>
                     <h3 class="text-lg font-bold text-white mb-2">After Installation</h3>
                     <p class="text-sm text-gray-400 mb-1">Open <strong class="text-white" id="final-url"></strong> in your browser.</p>
-                    <p class="text-sm text-gray-400">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <p class="text-sm text-gray-400 mb-3">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <div class="text-left max-w-md mx-auto text-sm text-gray-400 space-y-1">
+                        <p><strong class="text-white">3 services</strong> are running:</p>
+                        <p class="font-mono text-indigo-300 text-xs">arrissa-data &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; — API server (port 5001)</p>
+                        <p class="font-mono text-indigo-300 text-xs">arrissa-mcp &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; — TradeLocker MCP (port 5002, 19 tools)</p>
+                        <p class="font-mono text-indigo-300 text-xs">arrissa-mt5-mcp &nbsp; — MT5 MCP (port 5003, 13 tools)</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -396,7 +402,36 @@ echo "Your API key: $API_KEY"</pre>
                         <button onclick="copyBlock('mac-5')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
                     </div>
                     <div class="p-4">
-                        <pre id="mac-5" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap">python main.py</pre>
+                        <pre id="mac-5" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"># Start the main API server
+python main.py</pre>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900 border border-gray-800 rounded-2xl">
+                    <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-sm font-bold text-white">6</span>
+                            <h3 class="text-base font-semibold text-white">Start MCP Servers &amp; Seed TMP (Optional)</h3>
+                        </div>
+                        <button onclick="copyBlock('mac-6')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
+                    </div>
+                    <div class="p-4">
+                        <p class="text-sm text-gray-400 mb-3">Open <strong class="text-white">separate terminal tabs</strong> for each MCP server. These enable AI assistants (Claude, Copilot, Cursor) to call trading tools.</p>
+                        <pre id="mac-6" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"># ── In a new terminal tab ──
+cd arrissa-data/python-project
+source .venv/bin/activate
+
+# TradeLocker MCP (19 tools) — port 5002
+python mcp_server.py --sse --host 127.0.0.1 --port 5002 --mount-path /mcp &amp;
+
+# MT5 MCP (13 tools) — port 5003
+python mt5_mcp_server.py --sse --host 127.0.0.1 --port 5003 --mount-path /mt5-mcp &amp;
+
+# Seed TMP tool registries (for semantic tool discovery)
+python tmp_seed_tools.py
+python mt5_tmp_seed_tools.py
+
+echo "✓ MCP servers running, TMP tools seeded"</pre>
                     </div>
                 </div>
 
@@ -406,7 +441,12 @@ echo "Your API key: $API_KEY"</pre>
                     </div>
                     <h3 class="text-lg font-bold text-white mb-2">You're Ready!</h3>
                     <p class="text-sm text-gray-400 mb-1">Open <strong class="text-white">http://localhost:5001</strong> in your browser.</p>
-                    <p class="text-sm text-gray-400">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <p class="text-sm text-gray-400 mb-3">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <div class="text-left max-w-sm mx-auto text-xs text-gray-500 space-y-0.5 font-mono">
+                        <p>API:             http://localhost:5001</p>
+                        <p>TradeLocker MCP: http://localhost:5002/mcp/sse</p>
+                        <p>MT5 MCP:         http://localhost:5003/mt5-mcp/sse</p>
+                    </div>
                 </div>
             </div>
 
@@ -522,13 +562,44 @@ TRADELOCKER_LIVE_BASE_URL=https://live.tradelocker.com/backend-api</pre>
                     </div>
                 </div>
 
+                <div class="bg-gray-900 border border-gray-800 rounded-2xl">
+                    <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-sm font-bold text-white">6</span>
+                            <h3 class="text-base font-semibold text-white">Start MCP Servers &amp; Seed TMP (Optional)</h3>
+                        </div>
+                        <button onclick="copyBlock('win-6')" class="text-xs text-gray-400 hover:text-indigo-400 px-3 py-1.5 bg-gray-800 rounded-lg transition">Copy</button>
+                    </div>
+                    <div class="p-4">
+                        <p class="text-sm text-gray-400 mb-3">Open <strong class="text-white">separate Command Prompt windows</strong> for each MCP server:</p>
+                        <pre id="win-6" class="bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm font-mono text-green-400 overflow-x-auto whitespace-pre-wrap">REM Open a new Command Prompt window
+cd arrissa-data\python-project
+.venv\Scripts\activate
+
+REM TradeLocker MCP (19 tools)
+start "TradeLocker MCP" python mcp_server.py --sse --host 127.0.0.1 --port 5002 --mount-path /mcp
+
+REM MT5 MCP (13 tools)
+start "MT5 MCP" python mt5_mcp_server.py --sse --host 127.0.0.1 --port 5003 --mount-path /mt5-mcp
+
+REM Seed TMP tool registries
+python tmp_seed_tools.py
+python mt5_tmp_seed_tools.py</pre>
+                    </div>
+                </div>
+
                 <div class="bg-gray-900 border border-green-800/30 rounded-2xl p-6 text-center">
                     <div class="w-16 h-16 rounded-full bg-green-600/20 flex items-center justify-center mx-auto mb-4">
                         <svg class="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     </div>
                     <h3 class="text-lg font-bold text-white mb-2">You're Ready!</h3>
                     <p class="text-sm text-gray-400 mb-1">Open <strong class="text-white">http://localhost:5001</strong> in your browser.</p>
-                    <p class="text-sm text-gray-400">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <p class="text-sm text-gray-400 mb-3">The setup wizard will guide you through creating your account and connecting your broker.</p>
+                    <div class="text-left max-w-sm mx-auto text-xs text-gray-500 space-y-0.5 font-mono">
+                        <p>API:             http://localhost:5001</p>
+                        <p>TradeLocker MCP: http://localhost:5002/mcp/sse</p>
+                        <p>MT5 MCP:         http://localhost:5003/mt5-mcp/sse</p>
+                    </div>
                 </div>
             </div>
 
@@ -642,7 +713,7 @@ Wants=mariadb.service redis-server.service
 Type=simple
 User=root
 WorkingDirectory=/root/arrissa-data/python-project
-ExecStart=/root/arrissa-data/python-project/.venv/bin/python main.py
+ExecStart=/root/arrissa-data/python-project/.venv/bin/gunicorn -w 4 -b 0.0.0.0:5001 --timeout 300 --preload main:app
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
@@ -651,10 +722,10 @@ Environment=PYTHONUNBUFFERED=1
 WantedBy=multi-user.target
 SVCEOF
 
-# ── Create MCP Server service ──
+# ── Create TradeLocker MCP Server service ──
 cat > /etc/systemd/system/arrissa-mcp.service << 'MCPEOF'
 [Unit]
-Description=Arrissa MCP Server (SSE)
+Description=Arrissa MCP Server (SSE) — TradeLocker
 After=network.target arrissa-data.service
 Wants=arrissa-data.service
 
@@ -673,9 +744,31 @@ Environment=ARRISSA_API_KEY=${apiKey}
 WantedBy=multi-user.target
 MCPEOF
 
+# ── Create MT5 MCP Server service ──
+cat > /etc/systemd/system/arrissa-mt5-mcp.service << 'MT5EOF'
+[Unit]
+Description=Arrissa MT5 MCP Server (SSE) — MetaTrader 5
+After=network.target arrissa-data.service
+Wants=arrissa-data.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/arrissa-data/python-project
+ExecStart=/root/arrissa-data/python-project/.venv/bin/python mt5_mcp_server.py --sse --host 127.0.0.1 --port 5003 --mount-path /mt5-mcp
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+Environment=ARRISSA_API_URL=http://localhost:5001
+Environment=ARRISSA_API_KEY=${apiKey}
+
+[Install]
+WantedBy=multi-user.target
+MT5EOF
+
 systemctl daemon-reload
-systemctl enable arrissa-data arrissa-mcp
-echo "✓ Services created"`;
+systemctl enable arrissa-data arrissa-mcp arrissa-mt5-mcp
+echo "✓ Services created (API + TradeLocker MCP + MT5 MCP)"`;
 
     const cmd4 = `# ── Install Caddy ──
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
@@ -685,6 +778,7 @@ apt update && apt install -y caddy
 # ── Configure Caddy ──
 cat > /etc/caddy/Caddyfile << 'CADDYEOF'
 ${subdomain} {
+    # TradeLocker MCP (SSE) — 19 tools
     handle_path /mcp/* {
         reverse_proxy localhost:5002 {
             flush_interval -1
@@ -692,6 +786,15 @@ ${subdomain} {
         }
     }
 
+    # MT5 MCP (SSE) — 13 tools
+    handle_path /mt5-mcp/* {
+        reverse_proxy localhost:5003 {
+            flush_interval -1
+            header_up Host localhost:5003
+        }
+    }
+
+    # Main API & Web UI
     handle {
         reverse_proxy localhost:5001
     }
@@ -703,29 +806,50 @@ CADDYEOF
 mkdir -p /var/log/caddy
 caddy fmt --overwrite /etc/caddy/Caddyfile
 systemctl enable caddy
-echo "✓ Caddy configured"`;
+echo "✓ Caddy configured (API + TradeLocker MCP + MT5 MCP)"`;
 
     const cmd5 = `# ── Start all services ──
 systemctl restart mariadb redis-server
 systemctl start arrissa-data
 sleep 3
 systemctl start arrissa-mcp
+systemctl start arrissa-mt5-mcp
 sleep 2
 systemctl restart caddy
 sleep 3
 
+# ── Seed TMP (Tool Matching Protocol) registries ──
+cd /root/arrissa-data/python-project
+source .venv/bin/activate
+
+# Seed TradeLocker tools (19 tools)
+python tmp_seed_tools.py
+
+# Seed MT5 tools (13 tools)
+python mt5_tmp_seed_tools.py
+
 # ── Verify ──
 echo ""
-echo "════════════════════════════════════════════════"
+echo "════════════════════════════════════════════════════════"
 echo "  ✓ Installation Complete!"
-echo "════════════════════════════════════════════════"
+echo "════════════════════════════════════════════════════════"
 echo ""
-echo "  Open:  https://${subdomain}"
-echo "  MCP:   https://${subdomain}/mcp/sse"
+echo "  Web UI:          https://${subdomain}"
+echo "  TradeLocker MCP: https://${subdomain}/mcp/sse"
+echo "  MT5 MCP:         https://${subdomain}/mt5-mcp/sse"
+echo ""
+echo "  Services:"
+echo "    arrissa-data      — API server (port 5001)"
+echo "    arrissa-mcp       — TradeLocker MCP (port 5002, 19 tools)"
+echo "    arrissa-mt5-mcp   — MT5 MCP (port 5003, 13 tools)"
+echo ""
+echo "  TMP (Tool Matching Protocol):"
+echo "    TradeLocker TMP:  https://${subdomain}/tmp/search"
+echo "    MT5 TMP:          https://${subdomain}/mt5-tmp/search"
 echo ""
 echo "  The setup wizard will walk you through"
 echo "  creating your account and connecting a broker."
-echo "════════════════════════════════════════════════"`;
+echo "════════════════════════════════════════════════════════"`;
 
     document.getElementById('cmd-1').textContent = cmd1;
     document.getElementById('cmd-2').textContent = cmd2;

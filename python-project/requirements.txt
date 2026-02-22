@@ -3,6 +3,7 @@ pymysql
 redis
 python-dotenv
 flask
+gunicorn
 requests
 mcp[cli]
 sentence-transformers
