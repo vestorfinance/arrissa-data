@@ -47,6 +47,10 @@ app.jinja_env.globals["app_name"] = APP_NAME
 from app.tmp_routes import tmp_bp
 app.register_blueprint(tmp_bp)
 
+# Register MT5 Market Data API blueprint
+from app.mt5_routes import mt5_bp
+app.register_blueprint(mt5_bp)
+
 # ── Attribution integrity check (periodic, every 50 requests) ──
 from app.integrity import quick_check as _integrity_ok
 _req_counter = {"n": 0}
@@ -2697,6 +2701,27 @@ def chart_image_api_guide():
             api_key=user.api_key,
             example_account_id=example_account_id,
             active_page="chart_image_api",
+            message=request.args.get("message"),
+            error=request.args.get("error"),
+        )
+    finally:
+        db.close()
+
+
+# ─── MT5 Market Data API Guide Page ──────────────────────────────────────
+
+
+@app.route("/mt5-market-data-api")
+@login_required
+def mt5_market_data_api_guide():
+    db = get_db()
+    try:
+        user = db.query(User).filter(User.id == session["user_id"]).first()
+        return render_template(
+            "mt5_market_data_guide.html",
+            user=user,
+            api_key=user.api_key,
+            active_page="mt5_market_data_api",
             message=request.args.get("message"),
             error=request.args.get("error"),
         )

@@ -1,0 +1,741 @@
+{% extends "layout.html" %}
+{% block title %}MT5 Market Data API — {{ app_name }}{% endblock %}
+{% block page_title %}MT5 Market Data API{% endblock %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Introduction -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="book-open" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Overview</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                The MT5 Market Data API provides a <strong class="text-white">file-queue bridge</strong> between your MetaTrader 5 Expert Advisor (EA) and HTTP clients.
+                Clients request OHLCV candle data via GET requests, the EA polls for pending requests, fetches the data from MT5 and posts it back.
+                This enables any HTTP client to get real-time MT5 market data including technical indicators.
+            </p>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="info" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm text-surface-300">
+                    Find your API key on the <a href="/settings" class="text-brand-400 hover:text-brand-300 underline">Settings</a> page.
+                    This API requires a running MT5 EA that polls and responds to queued requests.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="workflow" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">How It Works</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 rounded-full bg-brand-600/20 flex items-center justify-center mx-auto mb-3">
+                        <span class="text-brand-400 font-bold text-lg">1</span>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-1">Client Request</p>
+                    <p class="text-xs text-surface-400">Client sends GET with symbol, rangeType/timeframe, and indicators. A <span class="font-mono text-surface-200">.req.json</span> file is queued.</p>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 rounded-full bg-brand-600/20 flex items-center justify-center mx-auto mb-3">
+                        <span class="text-brand-400 font-bold text-lg">2</span>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-1">EA Polls &amp; Fetches</p>
+                    <p class="text-xs text-surface-400">The MT5 EA polls GET (no params) to receive the next request, fetches data from MT5, and POSTs candle data back.</p>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 rounded-full bg-brand-600/20 flex items-center justify-center mx-auto mb-3">
+                        <span class="text-brand-400 font-bold text-lg">3</span>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-1">Client Receives Data</p>
+                    <p class="text-xs text-surface-400">The original client request resolves when the <span class="font-mono text-surface-200">.res.json</span> file is written. Timeout: 240 seconds.</p>
+                </div>
+            </div>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="trash-2" class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-xs text-surface-400">Stale queue files older than 60 seconds are automatically garbage-collected on every request.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="shield" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Authentication</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                Client requests require your API key as a query parameter:
+            </p>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Query Parameter</p>
+                <code class="text-sm font-mono text-brand-400">?api_key=your_api_key</code>
+            </div>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="info" class="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-xs text-surface-400">EA polling requests (GET with no params) and EA POST responses do not require authentication.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Expanded Mode ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center justify-between">
+            <div class="flex flex-row items-center gap-3">
+                <span class="text-xs font-bold uppercase tracking-wider bg-green-900/40 text-green-400 border border-green-800 px-2.5 py-1 rounded-lg">GET</span>
+                <h3 class="text-base font-semibold text-white font-mono">/api/mt5/market-data-api</h3>
+            </div>
+            <span class="text-xs text-surface-400 font-semibold">Expanded Mode</span>
+        </div>
+        <div class="p-6 space-y-6">
+
+            <p class="text-sm text-surface-300 leading-relaxed">
+                Request market data using <span class="font-mono text-brand-400">symbol</span> + <span class="font-mono text-brand-400">rangeType</span>.
+                Supports optional timeframe, indicators, volume, pretend date/time, and dataField parameters.
+            </p>
+
+            <!-- Parameters Table -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Parameters</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                                <th class="text-left py-3 px-4 font-semibold">Name</th>
+                                <th class="text-left py-3 px-4 font-semibold">Required</th>
+                                <th class="text-left py-3 px-4 font-semibold">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-800">
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">api_key</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Your API key</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">symbol</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Trading instrument (e.g. <span class="font-mono text-surface-200">EURUSD</span>, <span class="font-mono text-surface-200">BTCUSD</span>)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">rangeType</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Time range (see supported ranges below)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">timeframe</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Candle timeframe: M1, M5, M15, M30, H1, H4, D1, W1, MN1</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">count</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Number of bars (1–5000)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">dataField</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Return only this field as array: <span class="font-mono text-surface-200">open</span>, <span class="font-mono text-surface-200">high</span>, <span class="font-mono text-surface-200">low</span>, <span class="font-mono text-surface-200">close</span>, <span class="font-mono text-surface-200">volume</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">pretend_date</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Simulate a date (<span class="font-mono text-surface-200">YYYY-MM-DD</span>). Requires <span class="font-mono text-surface-200">pretend_time</span>.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">pretend_time</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Simulate a time (<span class="font-mono text-surface-200">HH:MM</span>). Requires <span class="font-mono text-surface-200">pretend_date</span>.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Supported Range Types -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Supported Range Types</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    {% for rt in ["last-five-minutes", "last-hour", "last-6-hours", "last-12-hours", "last-48-hours", "last-3-days", "last-7-days", "last-14-days", "last-30-days", "today", "yesterday", "this-week", "last-week", "this-month", "last-month", "last-3-months", "last-6-months", "this-year", "last-12-months", "future"] %}
+                    <span class="block text-xs font-mono px-2.5 py-1.5 rounded-lg bg-surface-800 border border-surface-700 text-surface-200 text-center">{{ rt }}</span>
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-surface-400 mt-3">Also supports <span class="font-mono text-brand-400">last-X-minutes</span> format where X is 1–1440 (e.g. <span class="font-mono text-surface-200">last-15-minutes</span>, <span class="font-mono text-surface-200">last-120-minutes</span>).</p>
+            </div>
+
+            <!-- Timeframes -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Available Timeframes</p>
+                <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-2">
+                    {% for tf in ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"] %}
+                    <div class="text-center">
+                        <span class="block text-xs font-mono px-2.5 py-1.5 rounded-lg bg-surface-800 border border-surface-700 text-surface-200">{{ tf }}</span>
+                        <span class="block text-xs text-surface-400 mt-1">
+                            {% if tf == "M1" %}1 min{% elif tf == "M5" %}5 min{% elif tf == "M15" %}15 min{% elif tf == "M30" %}30 min{% elif tf == "H1" %}1 hour{% elif tf == "H4" %}4 hour{% elif tf == "D1" %}Daily{% elif tf == "W1" %}Weekly{% elif tf == "MN1" %}Monthly{% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Examples -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Examples — Expanded Mode</p>
+                <div class="space-y-3">
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">EURUSD last hour, M5 candles</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=last-hour&timeframe=M5"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;rangeType=<span class="text-amber-400">last-hour</span>&amp;timeframe=<span class="text-amber-400">M5</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">BTCUSD today with RSI &amp; EMA</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=BTCUSD&rangeType=today&timeframe=M15&rsi=14&ema_1=e,20&ema_2=e,50"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">BTCUSD</span>&amp;rangeType=<span class="text-amber-400">today</span>&amp;timeframe=<span class="text-amber-400">M15</span>&amp;rsi=<span class="text-amber-400">14</span>&amp;ema_1=<span class="text-amber-400">e,20</span>&amp;ema_2=<span class="text-amber-400">e,50</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">EURUSD last 30 minutes with volume</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=last-30-minutes&timeframe=M1&candle-volume=true"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;rangeType=<span class="text-amber-400">last-30-minutes</span>&amp;timeframe=<span class="text-amber-400">M1</span>&amp;candle-volume=<span class="text-amber-400">true</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">GBPJPY last 7 days with MACD, Bollinger Bands &amp; ATR</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=GBPJPY&rangeType=last-7-days&timeframe=H1&macd=12,26,9&bb=20,0,2.0&atr=14"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">GBPJPY</span>&amp;rangeType=<span class="text-amber-400">last-7-days</span>&amp;timeframe=<span class="text-amber-400">H1</span>&amp;macd=<span class="text-amber-400">12,26,9</span>&amp;bb=<span class="text-amber-400">20,0,2.0</span>&amp;atr=<span class="text-amber-400">14</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">EURUSD volume data only (dataField)</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=last-hour&timeframe=M1&dataField=volume"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;rangeType=<span class="text-amber-400">last-hour</span>&amp;timeframe=<span class="text-amber-400">M1</span>&amp;dataField=<span class="text-amber-400">volume</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">EURUSD with pretend date/time</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=last-hour&timeframe=M5&pretend_date=2025-10-08&pretend_time=14:30"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;rangeType=<span class="text-amber-400">last-hour</span>&amp;timeframe=<span class="text-amber-400">M5</span>&amp;pretend_date=<span class="text-amber-400">2025-10-08</span>&amp;pretend_time=<span class="text-amber-400">14:30</span>
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══ Legacy Mode ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center justify-between">
+            <div class="flex flex-row items-center gap-3">
+                <span class="text-xs font-bold uppercase tracking-wider bg-green-900/40 text-green-400 border border-green-800 px-2.5 py-1 rounded-lg">GET</span>
+                <h3 class="text-base font-semibold text-white font-mono">/api/mt5/market-data-api</h3>
+            </div>
+            <span class="text-xs text-surface-400 font-semibold">Legacy Mode</span>
+        </div>
+        <div class="p-6 space-y-6">
+
+            <p class="text-sm text-surface-300 leading-relaxed">
+                Request market data using <span class="font-mono text-brand-400">symbol</span> + <span class="font-mono text-brand-400">timeframe</span> + <span class="font-mono text-brand-400">count</span>.
+                Same indicator, volume, and pretend date/time support as expanded mode.
+            </p>
+
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Parameters</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                                <th class="text-left py-3 px-4 font-semibold">Name</th>
+                                <th class="text-left py-3 px-4 font-semibold">Required</th>
+                                <th class="text-left py-3 px-4 font-semibold">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-800">
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">api_key</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Your API key</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">symbol</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Trading instrument (e.g. <span class="font-mono text-surface-200">EURUSD</span>)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">timeframe</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Candle timeframe: M1, M5, M15, M30, H1, H4, D1, W1, MN1</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">count</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Number of bars to return (1–5000)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Examples — Legacy Mode</p>
+                <div class="space-y-3">
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">EURUSD H1, last 100 bars</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&timeframe=H1&count=100"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;timeframe=<span class="text-amber-400">H1</span>&amp;count=<span class="text-amber-400">100</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">BTCUSD D1, last 30 bars with SMA 50 &amp; EMA 20</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=BTCUSD&timeframe=D1&count=30&ma_1=s,50&ema_1=e,20"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">BTCUSD</span>&amp;timeframe=<span class="text-amber-400">D1</span>&amp;count=<span class="text-amber-400">30</span>&amp;ma_1=<span class="text-amber-400">s,50</span>&amp;ema_1=<span class="text-amber-400">e,20</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                        <div class="flex flex-row items-center justify-between mb-2">
+                            <p class="text-xs font-semibold text-surface-400">GBPUSD M5, 500 bars with volume enabled</p>
+                            <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Try it</span>
+                            </button>
+                        </div>
+                        <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=GBPUSD&timeframe=M5&count=500&volume=true"
+                           target="_blank"
+                           class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                            GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">GBPUSD</span>&amp;timeframe=<span class="text-amber-400">M5</span>&amp;count=<span class="text-amber-400">500</span>&amp;volume=<span class="text-amber-400">true</span>
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══ EA POST Endpoint ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider bg-blue-900/40 text-blue-400 border border-blue-800 px-2.5 py-1 rounded-lg">POST</span>
+            <h3 class="text-base font-semibold text-white font-mono">/api/mt5/market-data-api</h3>
+        </div>
+        <div class="p-6 space-y-6">
+
+            <p class="text-sm text-surface-300 leading-relaxed">
+                The MT5 EA posts candle data back after fetching from MT5. Uses <span class="font-mono text-brand-400">application/x-www-form-urlencoded</span> form data.
+            </p>
+
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Form Parameters</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                                <th class="text-left py-3 px-4 font-semibold">Name</th>
+                                <th class="text-left py-3 px-4 font-semibold">Required</th>
+                                <th class="text-left py-3 px-4 font-semibold">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-800">
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">request_id</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">The request ID from the polled request</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">symbol</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">The symbol that was fetched</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">candles</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 font-semibold">Required</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">JSON string of candle data array</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">currentPrice</td>
+                                <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-full bg-surface-700 text-surface-300 font-semibold">Optional</span></td>
+                                <td class="py-3 px-4 text-sm text-surface-300">Current market price</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Response</p>
+                <pre class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-sm font-mono overflow-x-auto"><code class="language-json">{
+  "vestor_data": {
+    "status": "ok",
+    "candles_received": 100
+  }
+}</code></pre>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══ EA Polling Endpoint ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider bg-green-900/40 text-green-400 border border-green-800 px-2.5 py-1 rounded-lg">GET</span>
+            <h3 class="text-base font-semibold text-white font-mono">/api/mt5/market-data-api</h3>
+            <span class="text-xs text-surface-400">(no parameters)</span>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                When the EA sends a GET request with <strong class="text-white">no query parameters</strong>, it receives the next pending request from the queue (oldest first). The request file is deleted after being handed out. Returns empty JSON docs if no pending requests.
+            </p>
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Example Response (Pending Request)</p>
+                <pre class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-sm font-mono overflow-x-auto"><code class="language-json">{
+  "request_id": "req_abc123def456",
+  "symbol": "EURUSD",
+  "rangeType": "last-hour",
+  "timeframe": "M5",
+  "rsi": "14",
+  "ema_1": "e,20"
+}</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Indicators ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="trending-up" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Direct Indicator Parameters</h3>
+        </div>
+        <div class="p-6 space-y-6">
+
+            <p class="text-sm text-surface-300 leading-relaxed">
+                Add indicators directly as URL query parameters. Up to <strong class="text-white">30 indicators</strong> per request.
+            </p>
+
+            <!-- Moving Averages -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Moving Averages</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                                <th class="text-left py-3 px-4 font-semibold">Parameter</th>
+                                <th class="text-left py-3 px-4 font-semibold">Format</th>
+                                <th class="text-left py-3 px-4 font-semibold">Example</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-800">
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">ma_X</td>
+                                <td class="py-3 px-4 text-sm text-surface-300">type,period or period (default SMA)</td>
+                                <td class="py-3 px-4 font-mono text-sm text-surface-200">ma_1=e,20 &nbsp; ma_2=50</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">ema_X</td>
+                                <td class="py-3 px-4 text-sm text-surface-300">period</td>
+                                <td class="py-3 px-4 font-mono text-sm text-surface-200">ema_1=20 &nbsp; ema_2=50</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">sma_X</td>
+                                <td class="py-3 px-4 text-sm text-surface-300">period</td>
+                                <td class="py-3 px-4 font-mono text-sm text-surface-200">sma_1=20</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">smma_X</td>
+                                <td class="py-3 px-4 text-sm text-surface-300">period</td>
+                                <td class="py-3 px-4 font-mono text-sm text-surface-200">smma_1=20</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4 font-mono text-sm text-brand-400">lwma_X</td>
+                                <td class="py-3 px-4 text-sm text-surface-300">period</td>
+                                <td class="py-3 px-4 font-mono text-sm text-surface-200">lwma_1=50</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-surface-400 mt-2">MA types: <span class="font-mono text-surface-200">e</span>=EMA, <span class="font-mono text-surface-200">s</span>=SMA (default), <span class="font-mono text-surface-200">sm</span>=SMMA, <span class="font-mono text-surface-200">l</span>=LWMA</p>
+            </div>
+
+            <!-- Other Indicators -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Oscillators &amp; Trend Indicators</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                                <th class="text-left py-3 px-4 font-semibold">Parameter</th>
+                                <th class="text-left py-3 px-4 font-semibold">Format</th>
+                                <th class="text-left py-3 px-4 font-semibold">Example</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-800">
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">rsi</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">rsi=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">macd</td><td class="py-3 px-4 text-sm text-surface-300">fast,slow,signal</td><td class="py-3 px-4 font-mono text-sm text-surface-200">macd=12,26,9</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">stoch</td><td class="py-3 px-4 text-sm text-surface-300">k,d,slowing</td><td class="py-3 px-4 font-mono text-sm text-surface-200">stoch=5,3,3</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">bb</td><td class="py-3 px-4 text-sm text-surface-300">period,shift,deviation</td><td class="py-3 px-4 font-mono text-sm text-surface-200">bb=20,0,2.0</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">atr</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">atr=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">sar</td><td class="py-3 px-4 text-sm text-surface-300">step,maximum</td><td class="py-3 px-4 font-mono text-sm text-surface-200">sar=0.02,0.2</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">ichimoku</td><td class="py-3 px-4 text-sm text-surface-300">tenkan,kijun,senkou</td><td class="py-3 px-4 font-mono text-sm text-surface-200">ichimoku=9,26,52</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">cci</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">cci=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">wpr</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">wpr=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">mfi</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">mfi=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">momentum</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">momentum=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">envelopes</td><td class="py-3 px-4 text-sm text-surface-300">period,deviation</td><td class="py-3 px-4 font-mono text-sm text-surface-200">envelopes=14,0.1</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">stddev</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">stddev=20</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">demarker</td><td class="py-3 px-4 text-sm text-surface-300">period</td><td class="py-3 px-4 font-mono text-sm text-surface-200">demarker=14</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">obv</td><td class="py-3 px-4 text-sm text-surface-300">volume_type (0=tick, 1=real)</td><td class="py-3 px-4 font-mono text-sm text-surface-200">obv=0</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">alligator</td><td class="py-3 px-4 text-sm text-surface-300">jaw,teeth,lips</td><td class="py-3 px-4 font-mono text-sm text-surface-200">alligator=13,8,5</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">ac</td><td class="py-3 px-4 text-sm text-surface-300">(no params)</td><td class="py-3 px-4 font-mono text-sm text-surface-200">ac</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">ao</td><td class="py-3 px-4 text-sm text-surface-300">(no params)</td><td class="py-3 px-4 font-mono text-sm text-surface-200">ao</td></tr>
+                            <tr><td class="py-3 px-4 font-mono text-sm text-brand-400">fractals</td><td class="py-3 px-4 text-sm text-surface-300">(no params)</td><td class="py-3 px-4 font-mono text-sm text-surface-200">fractals</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══ Volume Parameters ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Volume Parameters</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                Three parameter names are supported to enable tick volume in candle output. Use any one:
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Primary</p>
+                    <code class="text-sm font-mono text-brand-400">&amp;candle-volume=true</code>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Alternative</p>
+                    <code class="text-sm font-mono text-brand-400">&amp;candlevolume=true</code>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Short Form</p>
+                    <code class="text-sm font-mono text-brand-400">&amp;volume=true</code>
+                </div>
+            </div>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="info" class="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-xs text-surface-400">Use <span class="font-mono text-surface-200">dataField=volume</span> to return only volume values as an array instead of full candle objects.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Response Format ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="file-json" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Response Format</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                All client responses are wrapped in a <span class="font-mono text-brand-400">vestor_data</span> key. The response includes candle data, current price, and request metadata.
+            </p>
+            <pre class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-sm font-mono overflow-x-auto"><code class="language-json">{
+  "vestor_data": {
+    "request_id": "req_abc123def456",
+    "symbol": "EURUSD",
+    "candles": [
+      {
+        "time": "2025-10-08 14:00",
+        "open": 1.10234,
+        "high": 1.10298,
+        "low": 1.10210,
+        "close": 1.10275,
+        "volume": 3421
+      }
+    ],
+    "currentPrice": 1.10280,
+    "request_metadata": {
+      "symbol": "EURUSD",
+      "rangeType": "last-hour",
+      "timeframe": "M5",
+      "requested_at": "2025-10-08 14:35:22",
+      "processing_time_ms": 1200,
+      "indicators_requested": ["rsi", "ema_1"],
+      "volume_parameter": "candle-volume",
+      "volume_enabled": true
+    }
+  }
+}</code></pre>
+        </div>
+    </div>
+
+    <!-- ═══ Error Responses ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Error Responses</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                            <th class="text-left py-3 px-4 font-semibold">Code</th>
+                            <th class="text-left py-3 px-4 font-semibold">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-surface-800">
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-red-900/40 text-red-400 font-semibold">400</span></td>
+                            <td class="py-3 px-4 text-sm text-surface-300">Validation failed — invalid parameters, missing required fields, or EA POST with bad JSON</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-red-900/40 text-red-400 font-semibold">401</span></td>
+                            <td class="py-3 px-4 text-sm text-surface-300">Missing or invalid API key</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-900/40 text-amber-400 font-semibold">504</span></td>
+                            <td class="py-3 px-4 text-sm text-surface-300">Timeout — EA did not respond within 240 seconds</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Full Trading Strategy Example ═══ -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="rocket" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Full Strategy Example</h3>
+        </div>
+        <div class="p-6 space-y-3">
+
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                <div class="flex flex-row items-center justify-between mb-2">
+                    <p class="text-xs font-semibold text-surface-400">EURUSD M15 today — EMA 20 + EMA 50 + MACD + RSI + ATR + Volume</p>
+                    <button onclick="tryExample(this)" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                        <span>Try it</span>
+                    </button>
+                </div>
+                <a href="/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=today&timeframe=M15&ema_1=e,20&ema_2=e,50&macd=12,26,9&rsi=14&atr=14&volume=true"
+                   target="_blank"
+                   class="block font-mono text-sm text-surface-200 hover:text-brand-400 transition break-all">
+                    GET /api/mt5/market-data-api?symbol=<span class="text-amber-400">EURUSD</span>&amp;rangeType=<span class="text-amber-400">today</span>&amp;timeframe=<span class="text-amber-400">M15</span>&amp;ema_1=<span class="text-amber-400">e,20</span>&amp;ema_2=<span class="text-amber-400">e,50</span>&amp;macd=<span class="text-amber-400">12,26,9</span>&amp;rsi=<span class="text-amber-400">14</span>&amp;atr=<span class="text-amber-400">14</span>&amp;volume=<span class="text-amber-400">true</span>
+                </a>
+            </div>
+
+            <!-- cURL -->
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                <div class="flex flex-row items-center justify-between mb-2">
+                    <p class="text-xs font-semibold text-surface-400">cURL example</p>
+                    <button onclick="copyCurl()" class="flex flex-row items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre id="curlExample" class="text-sm overflow-x-auto"><code class="language-bash">curl "{{ site_url }}/api/mt5/market-data-api?api_key={{ api_key }}&symbol=EURUSD&rangeType=last-hour&timeframe=M5&rsi=14&ema_1=e,20"</code></pre>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+function tryExample(btn) {
+    const link = btn.closest('.bg-surface-800').querySelector('a');
+    if (link) window.open(link.href, '_blank');
+}
+function copyCurl() {
+    const text = document.getElementById('curlExample').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('[onclick="copyCurl()"] span');
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => btn.textContent = orig, 2000);
+    });
+}
+</script>
+
+{% endblock %}
