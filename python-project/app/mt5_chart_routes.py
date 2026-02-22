@@ -205,7 +205,7 @@ def _mt5_chart_image_inner():
     _chart_log("AUTH OK")
 
     # ── Required params ──────────────────────────────────────────────────
-    symbol = params.get("symbol", "").strip().upper()
+    symbol = params.get("symbol", "").strip()
     timeframe = params.get("timeframe", "").strip().upper()
     if not symbol:
         return jsonify({"error": "Missing required parameter: symbol"}), 400
