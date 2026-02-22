@@ -18,7 +18,6 @@ from app.database import engine, Base, SessionLocal
 from app.models.tmp_tool import TMPTool
 from app.tmp_embeddings import compute_embeddings_batch, build_tool_embedding_text
 from app.mt5_tmp_embeddings import rebuild_mt5_faiss_index
-from sqlalchemy import text
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -506,15 +505,6 @@ def seed_mt5_tools():
     """Seed all MT5 tools into the TMP registry with embeddings."""
     # Ensure table exists
     Base.metadata.create_all(bind=engine)
-
-    # Ensure parameter_values column exists (migration for existing installs)
-    with engine.connect() as conn:
-        try:
-            conn.execute(text("ALTER TABLE asp_tools ADD COLUMN parameter_values JSON"))
-            conn.commit()
-            print("Added parameter_values column to asp_tools table.")
-        except Exception:
-            pass  # Column already exists
 
     print(f"Seeding {len(MT5_TOOLS)} MT5 tools into TMP registry...")
 

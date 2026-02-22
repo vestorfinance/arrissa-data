@@ -25,6 +25,7 @@ def init_db():
     migrations = [
         ("users", "site_url", "VARCHAR(500) NOT NULL DEFAULT 'http://localhost:5001'"),
         ("tradelocker_accounts", "nickname", "VARCHAR(100) NULL"),
+        ("asp_tools", "parameter_values", "JSON NULL"),
     ]
     with engine.connect() as conn:
         for table, column, col_def in migrations:
