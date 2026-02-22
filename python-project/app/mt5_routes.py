@@ -460,10 +460,8 @@ def mt5_get():
         if validation_errors:
             debug_log(f"Client GET validation errors: {', '.join(validation_errors)}")
             return jsonify({
-                "vestor_data": {
-                    "error": "Validation failed",
-                    "details": validation_errors,
-                }
+                "error": "Invalid parameters.",
+                "details": validation_errors
             }), 400
 
         minutes_info = validate_last_minutes_format(range_type)
@@ -553,10 +551,8 @@ def mt5_get():
         if validation_errors:
             debug_log(f"Client GET legacy validation errors: {', '.join(validation_errors)}")
             return jsonify({
-                "vestor_data": {
-                    "error": "Validation failed",
-                    "details": validation_errors,
-                }
+                "error": "Invalid parameters.",
+                "details": validation_errors
             }), 400
 
         request_id = f"req_{uuid.uuid4().hex}"
@@ -654,10 +650,26 @@ def mt5_get():
             except OSError:
                 pass
 
-    # ── 4) No pending request & no query params → concise error ──────────
-    debug_log("No pending request and no query params - returning concise error")
+    # ── 4) No pending request & no query params or invalid param combo ──
+    debug_log("No pending request and no query params - returning specific error")
+    # Try to give specific missing param errors
+    missing = []
+    if not symbol:
+        missing.append("symbol")
+    if not (range_type or (timeframe and count)):
+        if not range_type:
+            missing.append("rangeType (or timeframe/count)")
+        if not timeframe:
+            missing.append("timeframe (or rangeType)")
+        if not count:
+            missing.append("count (or rangeType)")
+    if missing:
+        return jsonify({
+            "error": "Missing required parameter(s): " + ", ".join(missing),
+            "details": "You must provide at least 'symbol' and 'rangeType', or 'symbol', 'timeframe', and 'count'. See https://data.arrissadata.com/api/mt5/market-data for usage."
+        }), 400
     return jsonify({
-        "error": "Missing or invalid parameters. Please provide at least 'symbol' and 'rangeType' or 'timeframe' and 'count'. See https://data.arrissadata.com/api/mt5/market-data for usage."
+        "error": "Invalid or incomplete parameters. See https://data.arrissadata.com/api/mt5/market-data for usage."
     }), 400
 
 
