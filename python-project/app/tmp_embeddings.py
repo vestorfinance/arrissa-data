@@ -30,26 +30,29 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_EMBEDDING_MODEL = os.environ.get("TMP_OPENAI_MODEL", "text-embedding-3-small")
 LOCAL_MODEL_NAME = os.environ.get("TMP_LOCAL_MODEL", "all-MiniLM-L6-v2")
 
-# ─── Local Model Cache ──────────────────────────────────────────────────────
+# ─── Local Model — Eager Load ───────────────────────────────────────────────
+# Load the model at import time so gunicorn --preload shares it across all
+# workers via copy-on-write memory. This eliminates the 15-20s cold-start
+# delay on the first TMP search request per worker.
 
-_local_model = None
+try:
+    from sentence_transformers import SentenceTransformer
+    log.info(f"Loading local embedding model: {LOCAL_MODEL_NAME}")
+    _local_model = SentenceTransformer(LOCAL_MODEL_NAME)
+    log.info("Local embedding model loaded successfully")
+except ImportError:
+    log.warning("sentence-transformers not installed — local embeddings unavailable")
+    _local_model = None
 
 
 def _get_local_model():
-    """Lazy-load the local sentence-transformers model."""
-    global _local_model
+    """Return the pre-loaded sentence-transformers model."""
     if _local_model is None:
-        try:
-            from sentence_transformers import SentenceTransformer
-            log.info(f"Loading local embedding model: {LOCAL_MODEL_NAME}")
-            _local_model = SentenceTransformer(LOCAL_MODEL_NAME)
-            log.info("Local embedding model loaded successfully")
-        except ImportError:
-            raise RuntimeError(
-                "sentence-transformers not installed. "
-                "Run: pip install sentence-transformers\n"
-                "Or set TMP_EMBEDDING_PROVIDER=openai and provide OPENAI_API_KEY"
-            )
+        raise RuntimeError(
+            "sentence-transformers not installed. "
+            "Run: pip install sentence-transformers\n"
+            "Or set TMP_EMBEDDING_PROVIDER=openai and provide OPENAI_API_KEY"
+        )
     return _local_model
 
 
