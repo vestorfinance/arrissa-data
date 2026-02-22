@@ -94,6 +94,7 @@ class FAISSToolIndex:
                 "name": tool["name"],
                 "description": tool.get("description", ""),
                 "parameters": tool.get("parameters"),
+                "parameter_values": tool.get("parameter_values"),
                 "category": tool.get("category"),
                 "tags": tool.get("tags"),
                 "examples": tool.get("examples"),

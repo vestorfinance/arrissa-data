@@ -46,6 +46,7 @@ def rebuild_mt5_faiss_index() -> FAISSToolIndex:
                 "name": t.name,
                 "description": t.description,
                 "parameters": t.parameters,
+                "parameter_values": t.parameter_values,
                 "category": t.category,
                 "tags": t.tags,
                 "examples": t.examples,

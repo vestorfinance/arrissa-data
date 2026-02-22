@@ -24,6 +24,7 @@ class TMPTool(Base):
     examples = Column(JSON, nullable=True)  # example queries this tool handles
     endpoint = Column(String(500), nullable=True)  # the API endpoint this tool calls
     method = Column(String(10), nullable=True, default="GET")  # HTTP method
+    parameter_values = Column(JSON, nullable=True)  # valid values/enums per parameter
     embedding = Column(JSON, nullable=True)  # the vector embedding (list of floats)
     embedding_text = Column(Text, nullable=True)  # the text that was embedded
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
@@ -42,6 +43,7 @@ class TMPTool(Base):
             "examples": self.examples,
             "endpoint": self.endpoint,
             "method": self.method,
+            "parameter_values": self.parameter_values,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

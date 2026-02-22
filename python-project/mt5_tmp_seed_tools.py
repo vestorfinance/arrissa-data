@@ -18,6 +18,7 @@ from app.database import engine, Base, SessionLocal
 from app.models.tmp_tool import TMPTool
 from app.tmp_embeddings import compute_embeddings_batch, build_tool_embedding_text
 from app.mt5_tmp_embeddings import rebuild_mt5_faiss_index
+from sqlalchemy import text
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -111,6 +112,22 @@ MT5_TOOLS = [
             "ema_1": {"type": "str", "required": False, "description": "EMA period e.g. 200"},
             "sma_1": {"type": "str", "required": False, "description": "SMA period e.g. 50"},
         },
+        "parameter_values": {
+            "timeframe": ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"],
+            "count": "1–5000",
+            "rangeType": ["last-X-minutes", "last-hour", "last-7-days", "today", "yesterday", "this-week", "last-week", "this-month", "last-month"],
+            "rsi": "Period integer, e.g. 14",
+            "macd": "fast,slow,signal e.g. 12,26,9",
+            "bb": "period,shift,deviation e.g. 20,0,2.0",
+            "atr": "Period integer, e.g. 14",
+            "stoch": "k,d,slowing e.g. 5,3,3",
+            "ichimoku": "tenkan,kijun,senkou e.g. 9,26,52",
+            "sar": "step,max e.g. 0.02,0.2",
+            "cci": "Period integer, e.g. 14",
+            "ma_1": "type,period — types: e=EMA, s=SMA, m=SMMA, l=LWMA. e.g. e,20",
+            "ema_1": "Period integer (use ema_1, ema_2, ema_3 for multiple), e.g. 200",
+            "sma_1": "Period integer (use sma_1, sma_2, sma_3 for multiple), e.g. 50",
+        },
     },
     {
         "name": "mt5_get_chart_image",
@@ -146,12 +163,25 @@ MT5_TOOLS = [
             "sl": {"type": "str", "required": False, "description": "Stop loss absolute price"},
             "tp": {"type": "str", "required": False, "description": "Take profit absolute price"},
         },
+        "parameter_values": {
+            "timeframe": ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"],
+            "count": "1–5000 (default 100)",
+            "rangeType": ["last-7-days", "last-30-days", "today", "this-week", "this-month"],
+            "width": "400–3840 (default 1200)",
+            "height": "300–2160 (default 700)",
+            "theme": ["dark", "light"],
+            "ma": "Comma-separated periods, e.g. 20,50,200",
+            "entry": ["market", "YYYY-MM-DD-HH:MM datetime"],
+            "direction": ["LONG", "SHORT"],
+            "sl": "Absolute price",
+            "tp": "Absolute price",
+        },
     },
     {
         "name": "mt5_trade",
         "description": "Execute trading actions on MetaTrader 5 — BUY or SELL at market, or place pending orders (BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP). Use ONLY when the user explicitly wants to OPEN a new trade or place a new order.",
         "category": "mt5_trading",
-        "tags": ["buy", "sell", "open trade", "place order", "execute", "enter position", "go long", "go short", "limit order", "stop order"],
+        "tags": ["buy", "sell", "open trade", "place order", "execute", "enter position", "go long", "go short", "limit order", "stop order", "new trade", "enter trade", "make a trade"],
         "examples": [
             "buy EURUSD",
             "sell gold",
@@ -163,6 +193,10 @@ MT5_TOOLS = [
             "place a sell stop order",
             "enter a position on gold",
             "execute a buy trade",
+            "enter a new trade",
+            "I want to make a trade",
+            "new trade on gold",
+            "open a position",
         ],
         "endpoint": "/api/mt5/order-api",
         "method": "GET",
@@ -174,6 +208,14 @@ MT5_TOOLS = [
             "sl": {"type": "str", "required": False, "description": "Stop loss absolute price"},
             "tp": {"type": "str", "required": False, "description": "Take profit absolute price"},
             "price": {"type": "str", "required": False, "description": "Limit/stop order price"},
+        },
+        "parameter_values": {
+            "action": ["BUY", "SELL", "BUY_LIMIT", "SELL_LIMIT", "BUY_STOP", "SELL_STOP"],
+            "symbol": "Case-sensitive MT5 symbol (e.g. BTCUSDz, EURUSDm, XAUUSDz)",
+            "volume": "Lots as decimal, e.g. 0.01, 0.1, 1.0",
+            "sl": "Absolute stop loss price",
+            "tp": "Absolute take profit price",
+            "price": "Required for LIMIT and STOP orders — the trigger price",
         },
     },
     {
@@ -200,6 +242,11 @@ MT5_TOOLS = [
             "action": {"type": "str", "required": True, "description": "CLOSE, CLOSE_ALL, CLOSE_LOSS, CLOSE_PROFIT"},
             "symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive). ALL or omit for all."},
             "ticket": {"type": "str", "required": False, "description": "Position ticket ID for single close"},
+        },
+        "parameter_values": {
+            "action": ["CLOSE", "CLOSE_ALL", "CLOSE_LOSS", "CLOSE_PROFIT"],
+            "symbol": "Case-sensitive MT5 symbol or omit for all",
+            "ticket": "Position ticket ID (integer) for single close",
         },
     },
     {
@@ -228,6 +275,12 @@ MT5_TOOLS = [
             "new_value": {"type": "str", "required": False, "description": "New price for TP/SL/ORDER or points for TRAIL_SL"},
             "symbol": {"type": "str", "required": False, "description": "Filter for bulk actions (BREAK_EVEN_ALL, DELETE_ALL_ORDERS)"},
         },
+        "parameter_values": {
+            "action": ["MODIFY_TP", "MODIFY_SL", "BREAK_EVEN", "BREAK_EVEN_ALL", "TRAIL_SL", "DELETE_ORDER", "DELETE_ALL_ORDERS", "MODIFY_ORDER"],
+            "ticket": "Position or order ticket ID (integer)",
+            "new_value": "New absolute price for TP/SL/ORDER, or distance in points for TRAIL_SL",
+            "symbol": "Case-sensitive MT5 symbol — for BREAK_EVEN_ALL, DELETE_ALL_ORDERS",
+        },
     },
     {
         "name": "mt5_get_positions",
@@ -252,6 +305,10 @@ MT5_TOOLS = [
             "api_key": {"type": "str", "required": True, "description": "Your Arrissa API key"},
             "filter_running": {"type": "str", "required": True, "description": "Always 'true' — returns running positions"},
             "filter_symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive)"},
+        },
+        "parameter_values": {
+            "filter_running": ["true"],
+            "filter_symbol": "Case-sensitive MT5 symbol",
         },
     },
     {
@@ -278,6 +335,10 @@ MT5_TOOLS = [
             "filter_pending": {"type": "str", "required": True, "description": "Always 'true' — returns pending orders"},
             "filter_symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive)"},
         },
+        "parameter_values": {
+            "filter_pending": ["true"],
+            "filter_symbol": "Case-sensitive MT5 symbol",
+        },
     },
     {
         "name": "mt5_get_profitable_orders",
@@ -303,6 +364,10 @@ MT5_TOOLS = [
             "filter_profit": {"type": "str", "required": True, "description": "Always 'true' — returns profitable positions"},
             "filter_symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive)"},
         },
+        "parameter_values": {
+            "filter_profit": ["true"],
+            "filter_symbol": "Case-sensitive MT5 symbol",
+        },
     },
     {
         "name": "mt5_get_losing_orders",
@@ -327,6 +392,10 @@ MT5_TOOLS = [
             "api_key": {"type": "str", "required": True, "description": "Your Arrissa API key"},
             "filter_loss": {"type": "str", "required": True, "description": "Always 'true' — returns losing positions"},
             "filter_symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive)"},
+        },
+        "parameter_values": {
+            "filter_loss": ["true"],
+            "filter_symbol": "Case-sensitive MT5 symbol",
         },
     },
     {
@@ -358,6 +427,15 @@ MT5_TOOLS = [
             "filter_symbol": {"type": "str", "required": False, "description": "Filter by symbol (case-sensitive)"},
             "filter_comment": {"type": "str", "required": False, "description": "Filter by order comment"},
         },
+        "parameter_values": {
+            "filter_running": ["true", "false"],
+            "filter_pending": ["true", "false"],
+            "filter_closed": ["true", "false"],
+            "filter_profit": ["true", "false"],
+            "filter_loss": ["true", "false"],
+            "filter_symbol": "Case-sensitive MT5 symbol",
+            "filter_comment": "Order comment string",
+        },
     },
     {
         "name": "mt5_get_trade_history",
@@ -381,6 +459,9 @@ MT5_TOOLS = [
         "parameters": {
             "api_key": {"type": "str", "required": True, "description": "Your Arrissa API key"},
             "history": {"type": "str", "required": True, "description": "Time filter: today, last-hour, last-10, last-20, last-7days, last-30days"},
+        },
+        "parameter_values": {
+            "history": ["today", "last-hour", "last-10", "last-20", "last-7days", "last-30days"],
         },
     },
     {
@@ -410,6 +491,9 @@ MT5_TOOLS = [
             "api_key": {"type": "str", "required": True, "description": "Your Arrissa API key"},
             "profit": {"type": "str", "required": True, "description": "Period: today, last-hour, this-week, this-month, last-7days, last-30days"},
         },
+        "parameter_values": {
+            "profit": ["today", "last-hour", "this-week", "this-month", "last-7days", "last-30days"],
+        },
     },
 ]
 
@@ -422,6 +506,15 @@ def seed_mt5_tools():
     """Seed all MT5 tools into the TMP registry with embeddings."""
     # Ensure table exists
     Base.metadata.create_all(bind=engine)
+
+    # Ensure parameter_values column exists (migration for existing installs)
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE asp_tools ADD COLUMN parameter_values JSON"))
+            conn.commit()
+            print("Added parameter_values column to asp_tools table.")
+        except Exception:
+            pass  # Column already exists
 
     print(f"Seeding {len(MT5_TOOLS)} MT5 tools into TMP registry...")
 
@@ -457,6 +550,7 @@ def seed_mt5_tools():
                 existing.examples = tool.get("examples")
                 existing.endpoint = tool.get("endpoint")
                 existing.method = tool.get("method", "GET")
+                existing.parameter_values = tool.get("parameter_values")
                 existing.embedding = embeddings[i] if i < len(embeddings) else None
                 existing.embedding_text = texts[i]
                 print(f"  Updated: {tool['name']}")
@@ -470,6 +564,7 @@ def seed_mt5_tools():
                     examples=tool.get("examples"),
                     endpoint=tool.get("endpoint"),
                     method=tool.get("method", "GET"),
+                    parameter_values=tool.get("parameter_values"),
                     embedding=embeddings[i] if i < len(embeddings) else None,
                     embedding_text=texts[i],
                 )

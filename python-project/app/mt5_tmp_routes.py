@@ -189,6 +189,7 @@ def mt5_tmp_search():
                 "required": required,
                 "optional": optional,
                 "parameters": param_details,
+                "parameter_values": tool.get("parameter_values") or {},
                 "sample_url": sample_url,
                 "score": tool.get("score", 0),
             })
