@@ -33,7 +33,7 @@ mt5_chart_bp = Blueprint("mt5_chart", __name__, url_prefix="/api/mt5")
 VALID_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"}
 
 # Internal base URL for calling the MT5 market data API
-_INTERNAL_BASE = os.getenv("INTERNAL_BASE_URL", "http://127.0.0.1:5001")
+_INTERNAL_BASE = os.getenv("INTERNAL_BASE_URL", "https://data.arrissadata.com")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
