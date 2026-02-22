@@ -39,7 +39,9 @@ try:
     from sentence_transformers import SentenceTransformer
     log.info(f"Loading local embedding model: {LOCAL_MODEL_NAME}")
     _local_model = SentenceTransformer(LOCAL_MODEL_NAME)
-    log.info("Local embedding model loaded successfully")
+    # Warmup encode — forces JIT/memory init so first real request is fast
+    _local_model.encode(["warmup"], show_progress_bar=False)
+    log.info("Local embedding model loaded and warmed up")
 except ImportError:
     log.warning("sentence-transformers not installed — local embeddings unavailable")
     _local_model = None
