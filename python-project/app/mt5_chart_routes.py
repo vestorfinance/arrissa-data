@@ -5,22 +5,19 @@
 """
 MT5 Chart Image API — Renders a candlestick PNG from MT5 market data.
 
-Uses the same file-queue bridge as the MT5 Market Data API to fetch candles
-from the MT5 EA, then renders a TradingView-style chart image via matplotlib.
+Calls the MT5 Market Data API internally to fetch candles, then renders
+a TradingView-style chart image via matplotlib/mplfinance.
 
 Endpoint:  GET /api/mt5/chart-image?api_key=…&symbol=…&timeframe=…&count=…
 
-Version: 1.0 (Python)
+Version: 1.1 (Python)
 """
 
-import glob
 import io
-import json
 import os
 import re
-import time
-import uuid
 import logging
+import requests as http_requests
 from datetime import datetime, timezone
 
 from flask import Blueprint, request, jsonify, send_file
@@ -31,35 +28,17 @@ from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
-DEBUG_ENABLED = os.getenv("MT5_DEBUG", "false").lower() == "true"
-
 mt5_chart_bp = Blueprint("mt5_chart", __name__, url_prefix="/api/mt5")
 
-# Re-use the same queue directory as the market data API so the EA
-# only needs to poll ONE endpoint.
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-QUEUE_DIR = os.path.join(BASE_DIR, "mt5_queue")
-DEBUG_FILE = os.path.join(BASE_DIR, "mt5-chart-debug.log")
-
-os.makedirs(QUEUE_DIR, exist_ok=True)
-
 VALID_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"}
+
+# Internal base URL for calling the MT5 market data API
+_INTERNAL_BASE = os.getenv("INTERNAL_BASE_URL", "http://127.0.0.1:5001")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  Helpers
 # ═══════════════════════════════════════════════════════════════════════════
-
-def debug_log(msg: str):
-    if not DEBUG_ENABLED:
-        return
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    try:
-        with open(DEBUG_FILE, "a") as f:
-            f.write(f"[{ts}] {msg}\n")
-    except OSError:
-        pass
-
 
 def _authenticate(params: dict):
     api_key = params.get("api_key")
@@ -77,35 +56,40 @@ def _authenticate(params: dict):
     return None
 
 
-def _enqueue_and_wait(request_data: dict, timeout: int = 240):
-    """Write .req.json, poll for .res.json, return parsed dict or error tuple."""
-    request_id = request_data["request_id"]
-    req_file = os.path.join(QUEUE_DIR, f"{request_id}.req.json")
-    res_file = os.path.join(QUEUE_DIR, f"{request_id}.res.json")
+def _fetch_mt5_candles(api_key, symbol, timeframe, count=None, range_type=None,
+                       volume=True, pretend_date=None, pretend_time=None):
+    """Call the MT5 Market Data API internally and return candles list."""
+    params = {
+        "api_key": api_key,
+        "symbol": symbol,
+        "timeframe": timeframe,
+    }
+    if count is not None:
+        params["count"] = count
+    if range_type:
+        params["rangeType"] = range_type
+    if volume:
+        params["volume"] = "true"
+    if pretend_date:
+        params["pretend_date"] = pretend_date
+    if pretend_time:
+        params["pretend_time"] = pretend_time
 
-    with open(req_file, "w") as f:
-        json.dump(request_data, f)
-
-    debug_log(f"Chart enqueued {request_id} for {request_data.get('symbol')}")
-
-    start = time.time()
-    while time.time() - start < timeout:
-        if os.path.isfile(res_file):
-            try:
-                with open(res_file, "r") as f:
-                    response = json.load(f)
-            except (json.JSONDecodeError, OSError):
-                time.sleep(0.2)
-                continue
-            if response.get("request_id") == request_id:
-                try:
-                    os.unlink(res_file)
-                except OSError:
-                    pass
-                return response
-        time.sleep(0.2)
-
-    return None  # timeout
+    url = f"{_INTERNAL_BASE}/api/mt5/market-data-api"
+    try:
+        resp = http_requests.get(url, params=params, timeout=250)
+        if resp.status_code != 200:
+            return None, f"MT5 market data returned {resp.status_code}: {resp.text[:200]}"
+        data = resp.json()
+        vestor = data.get("vestor_data", data)
+        candles = vestor.get("candles", [])
+        if not candles:
+            return None, "No candle data returned from MT5 EA"
+        return candles, None
+    except http_requests.Timeout:
+        return None, "Timeout waiting for MT5 market data"
+    except Exception as e:
+        return None, f"Error fetching MT5 market data: {str(e)}"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -250,38 +234,22 @@ def mt5_chart_image():
         count = count + max_ma - 1
 
     # ═════════════════════════════════════════════════════════════════════
-    #  Enqueue market data request to the MT5 EA via the file queue
+    #  Fetch candles from the MT5 Market Data API
     # ═════════════════════════════════════════════════════════════════════
-    request_id = f"req_{uuid.uuid4().hex}"
-    request_data = {
-        "request_id": request_id,
-        "symbol": symbol,
-    }
-
-    if range_type:
-        request_data["rangeType"] = range_type
-    if timeframe:
-        request_data["timeframe"] = timeframe
-    if count is not None:
-        request_data["count"] = count
-
-    # Always request volume data for volume panel
-    request_data["volume"] = "true"
-
-    pretend_d = params.get("pretend_date")
-    pretend_t = params.get("pretend_time")
-    if pretend_d:
-        request_data["pretend_date"] = pretend_d
-    if pretend_t:
-        request_data["pretend_time"] = pretend_t
-
-    response = _enqueue_and_wait(request_data, timeout=240)
-    if response is None:
-        return jsonify({"error": "Timeout waiting for MT5 EA data"}), 504
-
-    candles = response.get("candles", [])
-    if not candles:
-        return jsonify({"error": "No candle data returned from MT5 EA"}), 404
+    api_key = params.get("api_key", "")
+    candles, err = _fetch_mt5_candles(
+        api_key=api_key,
+        symbol=symbol,
+        timeframe=timeframe,
+        count=count,
+        range_type=range_type,
+        volume=True,
+        pretend_date=params.get("pretend_date"),
+        pretend_time=params.get("pretend_time"),
+    )
+    if err:
+        code = 504 if "Timeout" in err else 502 if "returned" in err else 404
+        return jsonify({"error": err}), code
 
     # ═════════════════════════════════════════════════════════════════════
     #  Build DataFrame
