@@ -1,0 +1,468 @@
+{% extends "layout.html" %}
+{% block title %}MT5 TMP Guide — {{ app_name }}{% endblock %}
+{% block page_title %}MT5 TMP Guide{% endblock %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Overview -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="search" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">What is MT5 TMP?</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                The <strong class="text-white">MT5 Tool Matching Protocol (TMP)</strong> is a semantic search layer
+                over <strong class="text-white">6 MetaTrader 5 tools</strong>. Instead of listing all tools,
+                agents describe what they want in natural language and TMP returns the best-matched tools using
+                <strong class="text-white">FAISS vector embeddings</strong>.
+            </p>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="info" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm text-surface-300">
+                    The MT5 TMP is <strong class="text-white">completely separate</strong> from the TradeLocker TMP.
+                    It has its own FAISS index scoped to <span class="font-mono text-brand-400">mt5_*</span> category tools only —
+                    no TradeLocker tools will ever appear in MT5 TMP results, and vice versa.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <p class="text-2xl font-bold text-brand-400 mb-1">6</p>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">MT5 Tools</p>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <p class="text-2xl font-bold text-brand-400 mb-1">40</p>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Vectors</p>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-center">
+                    <p class="text-2xl font-bold text-brand-400 mb-1">FAISS</p>
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider">Engine</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="key" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Authentication</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                All MT5 TMP endpoints require your API key. Three methods are supported:
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Header</p>
+                    <code class="text-sm font-mono text-brand-400 break-all">X-API-Key: {{ api_key[:12] }}...</code>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Query Param</p>
+                    <code class="text-sm font-mono text-brand-400 break-all">?api_key={{ api_key[:12] }}...</code>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                    <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">JSON Body</p>
+                    <code class="text-sm font-mono text-brand-400 break-all">{"api_key": "..."}</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Endpoint -->
+    <div class="bg-surface-900 border border-brand-600/30 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center justify-between">
+            <div class="flex flex-row items-center gap-3">
+                <i data-lucide="search" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+                <h3 class="text-base font-semibold text-white">Search — Core Endpoint</h3>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-green-600/20 text-green-400 border border-green-600/30">POST</span>
+        </div>
+        <div class="p-6 space-y-4">
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4">
+                <code class="text-sm font-mono text-brand-400">POST {{ site_url }}/mt5-tmp/search</code>
+            </div>
+
+            <div class="relative">
+                <button onclick="copyConfig('search-curl')" class="absolute top-3 right-3 flex flex-row items-center gap-1.5 text-xs text-surface-400 hover:text-brand-400 transition bg-surface-900/80 px-2.5 py-1.5 rounded-lg">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>
+                </button>
+                <pre id="search-curl" class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-sm font-mono overflow-x-auto"><code class="language-bash">curl -X POST "{{ site_url }}/mt5-tmp/search" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: {{ api_key }}" \
+  -d '{
+    "query": "buy bitcoin on MT5",
+    "top_k": 3
+  }'</code></pre>
+            </div>
+
+            <!-- Parameters -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                            <th class="text-left py-3 px-4 font-semibold">Parameter</th>
+                            <th class="text-left py-3 px-4 font-semibold">Type</th>
+                            <th class="text-left py-3 px-4 font-semibold">Required</th>
+                            <th class="text-left py-3 px-4 font-semibold">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-surface-800">
+                        <tr>
+                            <td class="py-3 px-4 font-mono text-brand-400">query</td>
+                            <td class="py-3 px-4 text-surface-300">string</td>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-red-900/40 text-red-400">Yes</span></td>
+                            <td class="py-3 px-4 text-surface-300">Natural language description of what you need</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-mono text-brand-400">top_k</td>
+                            <td class="py-3 px-4 text-surface-300">integer</td>
+                            <td class="py-3 px-4 text-surface-400">No</td>
+                            <td class="py-3 px-4 text-surface-300">Number of results (default 5, max 20)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Example Response -->
+            <div>
+                <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-2">Example Response</p>
+                <pre class="bg-surface-800 border border-surface-700 rounded-xl p-4 text-sm font-mono overflow-x-auto"><code class="language-json">{
+  "query": "buy bitcoin on MT5",
+  "results": [
+    {
+      "tool_name": "mt5_trade",
+      "score": 0.952,
+      "category": "mt5_trading",
+      "description": "Execute trading actions on MT5 — BUY, SELL, ...",
+      "parameters": {
+        "action": "string (required)",
+        "symbol": "string",
+        "volume": "string"
+      },
+      "example_query": "buy 0.01 lots of BTCUSDz"
+    }
+  ],
+  "total_results": 1,
+  "provider": "local"
+}</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Endpoints -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="list" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">All MT5 TMP Endpoints</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                            <th class="text-left py-3 px-4 font-semibold">Method</th>
+                            <th class="text-left py-3 px-4 font-semibold">Endpoint</th>
+                            <th class="text-left py-3 px-4 font-semibold">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-surface-800">
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-green-900/40 text-green-400">POST</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/search</td>
+                            <td class="py-3 px-4 text-surface-300">Semantic search for MT5 tools</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-900/40 text-blue-400">GET</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools</td>
+                            <td class="py-3 px-4 text-surface-300">List all MT5 tools</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-900/40 text-blue-400">GET</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools/&lt;id&gt;</td>
+                            <td class="py-3 px-4 text-surface-300">Get single tool by ID</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-green-900/40 text-green-400">POST</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools</td>
+                            <td class="py-3 px-4 text-surface-300">Register a new MT5 tool</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-900/40 text-amber-400">PUT</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools/&lt;id&gt;</td>
+                            <td class="py-3 px-4 text-surface-300">Update an MT5 tool</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-red-900/40 text-red-400">DELETE</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools/&lt;id&gt;</td>
+                            <td class="py-3 px-4 text-surface-300">Delete an MT5 tool</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-green-900/40 text-green-400">POST</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/tools/batch</td>
+                            <td class="py-3 px-4 text-surface-300">Register multiple tools at once</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-green-900/40 text-green-400">POST</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/reindex</td>
+                            <td class="py-3 px-4 text-surface-300">Rebuild the FAISS vector index</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4"><span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-900/40 text-blue-400">GET</span></td>
+                            <td class="py-3 px-4 font-mono text-brand-400">/mt5-tmp/status</td>
+                            <td class="py-3 px-4 text-surface-300">Index health — tool count, vector count</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Example Queries & Results -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="message-circle" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Example Queries & Best Matches</h3>
+        </div>
+        <div class="p-6 space-y-3">
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"buy bitcoin on MT5"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_trade</code>
+                    <span class="text-xs text-surface-500">0.95</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"get MT5 candlestick data for gold"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_market_data</code>
+                    <span class="text-xs text-surface-500">0.93</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"show me a chart of eurusd from metatrader"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_chart_image</code>
+                    <span class="text-xs text-surface-500">0.91</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"close all losing trades on MT5"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_trade</code>
+                    <span class="text-xs text-surface-500">0.90</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"what's my MT5 profit this week?"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_profit_summary</code>
+                    <span class="text-xs text-surface-500">0.94</span>
+                </div>
+            </div>
+            <div class="bg-surface-800 border border-surface-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1">
+                    <p class="text-sm text-surface-200 font-mono">"list all my MT5 open orders"</p>
+                </div>
+                <div class="flex flex-row items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-surface-500 flex-shrink-0 hidden sm:block"></i>
+                    <code class="text-sm text-green-400 font-mono">mt5_get_orders</code>
+                    <span class="text-xs text-surface-500">0.92</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Architecture -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="network" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Architecture</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4 py-4">
+                <div class="bg-surface-800 border border-surface-700 rounded-xl px-5 py-4 text-center">
+                    <i data-lucide="bot" class="w-8 h-8 text-brand-400 mx-auto mb-2"></i>
+                    <p class="text-sm font-semibold text-white">Agent / API</p>
+                    <p class="text-xs text-surface-400">Natural language</p>
+                </div>
+                <div class="flex flex-col items-center">
+                    <i data-lucide="arrow-right" class="w-6 h-6 text-surface-500 hidden md:block"></i>
+                    <i data-lucide="arrow-down" class="w-6 h-6 text-surface-500 md:hidden"></i>
+                    <p class="text-xs text-surface-500 mt-1">HTTP POST</p>
+                </div>
+                <div class="bg-surface-800 border border-brand-600/30 rounded-xl px-5 py-4 text-center">
+                    <i data-lucide="search" class="w-8 h-8 text-brand-400 mx-auto mb-2"></i>
+                    <p class="text-sm font-semibold text-white">MT5 TMP</p>
+                    <p class="text-xs text-surface-400">/mt5-tmp/search</p>
+                </div>
+                <div class="flex flex-col items-center">
+                    <i data-lucide="arrow-right" class="w-6 h-6 text-surface-500 hidden md:block"></i>
+                    <i data-lucide="arrow-down" class="w-6 h-6 text-surface-500 md:hidden"></i>
+                    <p class="text-xs text-surface-500 mt-1">FAISS</p>
+                </div>
+                <div class="bg-surface-800 border border-surface-700 rounded-xl px-5 py-4 text-center">
+                    <i data-lucide="database" class="w-8 h-8 text-green-400 mx-auto mb-2"></i>
+                    <p class="text-sm font-semibold text-white">MT5 Tools</p>
+                    <p class="text-xs text-surface-400">6 tools, 40 vectors</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TMP vs MCP -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="git-compare" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">MT5 TMP vs MT5 MCP</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                            <th class="text-left py-3 px-4 font-semibold">Feature</th>
+                            <th class="text-left py-3 px-4 font-semibold">MT5 TMP</th>
+                            <th class="text-left py-3 px-4 font-semibold">MT5 MCP</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-surface-800">
+                        <tr>
+                            <td class="py-3 px-4 text-surface-300">Protocol</td>
+                            <td class="py-3 px-4 text-surface-200">REST API (HTTP)</td>
+                            <td class="py-3 px-4 text-surface-200">Model Context Protocol (SSE/stdio)</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-surface-300">Purpose</td>
+                            <td class="py-3 px-4 text-surface-200">Find the right tool via semantic search</td>
+                            <td class="py-3 px-4 text-surface-200">Execute tools directly</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-surface-300">Works with</td>
+                            <td class="py-3 px-4 text-surface-200">Any HTTP client, custom agents</td>
+                            <td class="py-3 px-4 text-surface-200">Claude Desktop, VS Code, Cursor</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-surface-300">Best for</td>
+                            <td class="py-3 px-4 text-surface-200">Custom AI agents, tool discovery</td>
+                            <td class="py-3 px-4 text-surface-200">Direct AI assistant integration</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 text-surface-300">Executes trades?</td>
+                            <td class="py-3 px-4 text-surface-200">No — returns tool metadata only</td>
+                            <td class="py-3 px-4 text-surface-200">Yes — directly executes actions</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Start -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="rocket" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Quick Start</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <div class="space-y-4">
+                <div class="flex flex-row items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">1</span>
+                    <div>
+                        <p class="text-sm font-semibold text-white mb-1">Check index status</p>
+                        <pre class="bg-surface-800 border border-surface-700 rounded-lg p-3 text-sm font-mono overflow-x-auto text-surface-200">curl "{{ site_url }}/mt5-tmp/status?api_key={{ api_key }}"</pre>
+                    </div>
+                </div>
+                <div class="flex flex-row items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">2</span>
+                    <div>
+                        <p class="text-sm font-semibold text-white mb-1">Search for a tool</p>
+                        <pre class="bg-surface-800 border border-surface-700 rounded-lg p-3 text-sm font-mono overflow-x-auto text-surface-200">curl -X POST "{{ site_url }}/mt5-tmp/search" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: {{ api_key }}" \
+  -d '{"query": "get MT5 charts"}'</pre>
+                    </div>
+                </div>
+                <div class="flex flex-row items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">3</span>
+                    <div>
+                        <p class="text-sm font-semibold text-white mb-1">List all MT5 tools</p>
+                        <pre class="bg-surface-800 border border-surface-700 rounded-lg p-3 text-sm font-mono overflow-x-auto text-surface-200">curl "{{ site_url }}/mt5-tmp/tools?api_key={{ api_key }}"</pre>
+                    </div>
+                </div>
+                <div class="flex flex-row items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">4</span>
+                    <div>
+                        <p class="text-sm font-semibold text-white mb-1">Rebuild index (after adding tools)</p>
+                        <pre class="bg-surface-800 border border-surface-700 rounded-lg p-3 text-sm font-mono overflow-x-auto text-surface-200">curl -X POST "{{ site_url }}/mt5-tmp/reindex" \
+  -H "X-API-Key: {{ api_key }}"</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Locations -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="folder-open" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">File Locations</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-surface-400 border-b border-surface-800">
+                            <th class="text-left py-3 px-4 font-semibold">File</th>
+                            <th class="text-left py-3 px-4 font-semibold">Purpose</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-surface-800">
+                        <tr>
+                            <td class="py-3 px-4 font-mono text-sm text-brand-400">app/mt5_tmp_routes.py</td>
+                            <td class="py-3 px-4 text-sm text-surface-300">MT5 TMP blueprint — search, CRUD, reindex, status</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-mono text-sm text-brand-400">app/mt5_tmp_embeddings.py</td>
+                            <td class="py-3 px-4 text-sm text-surface-300">MT5 FAISS index — scoped to mt5_* categories</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-mono text-sm text-brand-400">mt5_tmp_seed_tools.py</td>
+                            <td class="py-3 px-4 text-sm text-surface-300">Seeds 6 MT5 tools with embeddings (40 vectors)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function copyConfig(elementId) {
+    const el = document.getElementById(elementId);
+    const text = el.innerText || el.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = el.parentElement.querySelector('button span');
+        if (btn) { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); }
+    });
+}
+</script>
+
+{% endblock %}

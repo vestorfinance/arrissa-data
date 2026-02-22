@@ -3643,6 +3643,57 @@ def tmp_guide_page():
         db.close()
 
 
+# ─── MT5 MCP Server Guide Page ──────────────────────────────────────────
+
+
+@app.route("/mt5-mcp-server")
+@login_required
+def mt5_mcp_server_guide():
+    import sys, os
+    db = get_db()
+    try:
+        user = db.query(User).filter(User.id == session["user_id"]).first()
+        python_path = sys.executable
+        project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        mt5_mcp_path = os.path.join(project_dir, "mt5_mcp_server.py")
+        site_url = (user.site_url or "http://localhost:5001").rstrip("/")
+        return render_template(
+            "mt5_mcp_guide.html",
+            user=user,
+            api_key=user.api_key,
+            active_page="mt5_mcp_server",
+            app_name=APP_NAME,
+            python_path=python_path,
+            mt5_mcp_server_path=mt5_mcp_path,
+            site_url=site_url,
+        )
+    finally:
+        db.close()
+
+
+# ─── MT5 TMP Guide Page ─────────────────────────────────────────────────
+
+
+@app.route("/mt5-tmp-guide")
+@login_required
+def mt5_tmp_guide_page():
+    """MT5 TMP (Tool Matching Protocol) documentation page."""
+    db = get_db()
+    try:
+        user = db.query(User).filter(User.id == session["user_id"]).first()
+        site_url = (user.site_url or "http://localhost:5001").rstrip("/")
+        return render_template(
+            "mt5_tmp_guide.html",
+            user=user,
+            api_key=user.api_key,
+            active_page="mt5_tmp_guide",
+            app_name=APP_NAME,
+            site_url=site_url,
+        )
+    finally:
+        db.close()
+
+
 @app.route("/api/mcp-config")
 def api_mcp_config():
     """Return auto-detected MCP config JSON — ready to paste into any MCP client.
