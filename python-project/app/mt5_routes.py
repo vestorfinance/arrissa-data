@@ -650,8 +650,22 @@ def mt5_get():
             except OSError:
                 pass
 
-    # ── 4) No pending request & no query params or invalid param combo ──
-    debug_log("No pending request and no query params - returning laser-specific error")
+        # No pending requests — return API documentation (matches PHP section 4)
+        debug_log("No pending request and no query params - returning API documentation")
+        return jsonify({
+            "vestor_data": {
+                "message": "Market Data API v1.4 — No pending requests",
+                "status": "active",
+                "documentation": {
+                    "expanded_mode": "GET ?api_key=xxx&symbol=EURUSD&rangeType=last-hour&timeframe=M5",
+                    "legacy_mode": "GET ?api_key=xxx&symbol=EURUSD&timeframe=M5&count=100",
+                    "supported_timeframes": "M1, M5, M15, M30, H1, H4, D1, W1, MN1",
+                }
+            }
+        }), 200
+
+    # ── 4) Has some params but not enough for a valid request ──
+    debug_log("Incomplete query params - returning laser-specific error")
     missing = []
     # Always require symbol
     if not symbol:
@@ -665,9 +679,6 @@ def mt5_get():
             missing.append("timeframe")
         if not count:
             missing.append("count")
-    # If nothing provided except symbol
-    elif symbol and not range_type and not timeframe and not count:
-        missing.append("rangeType or timeframe/count")
     if missing:
         return jsonify({
             "error": "Missing required parameter(s): " + ", ".join(missing)
