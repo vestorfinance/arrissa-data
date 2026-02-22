@@ -55,6 +55,10 @@ app.register_blueprint(mt5_bp)
 from app.mt5_order_routes import mt5_order_bp
 app.register_blueprint(mt5_order_bp)
 
+# Register MT5 Chart Image API blueprint
+from app.mt5_chart_routes import mt5_chart_bp
+app.register_blueprint(mt5_chart_bp)
+
 # ── Attribution integrity check (periodic, every 50 requests) ──
 from app.integrity import quick_check as _integrity_ok
 _req_counter = {"n": 0}
@@ -2747,6 +2751,27 @@ def mt5_order_api_guide():
             user=user,
             api_key=user.api_key,
             active_page="mt5_order_api",
+            message=request.args.get("message"),
+            error=request.args.get("error"),
+        )
+    finally:
+        db.close()
+
+
+# ─── MT5 Chart Image API Guide Page ─────────────────────────────────────
+
+
+@app.route("/mt5-chart-image-api")
+@login_required
+def mt5_chart_image_api_guide():
+    db = get_db()
+    try:
+        user = db.query(User).filter(User.id == session["user_id"]).first()
+        return render_template(
+            "mt5_chart_guide.html",
+            user=user,
+            api_key=user.api_key,
+            active_page="mt5_chart_image_api",
             message=request.args.get("message"),
             error=request.args.get("error"),
         )
