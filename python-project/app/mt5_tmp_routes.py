@@ -183,7 +183,6 @@ def mt5_tmp_search():
                 sample_url = sample_parts[0] + "&".join(sample_parts[1:])
 
             slim_tools.append({
-                "name": tool.get("name"),
                 "description": tool.get("description", ""),
                 "endpoint": endpoint,
                 "method": tool.get("method", "GET"),
