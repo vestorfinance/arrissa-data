@@ -16,10 +16,14 @@ Version: 1.1 (Python)
 import io
 import os
 import re
+import json
+import time
+import uuid
 import logging
-import requests as http_requests
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 
+import requests as http_requests
 from flask import Blueprint, request, jsonify, send_file
 
 from app.config import API_KEY
@@ -32,8 +36,10 @@ mt5_chart_bp = Blueprint("mt5_chart", __name__, url_prefix="/api/mt5")
 
 VALID_TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"}
 
-# Internal base URL for calling the MT5 market data API
-_INTERNAL_BASE = os.getenv("INTERNAL_BASE_URL", "https://data.arrissadata.com")
+# Queue directory (same as mt5_routes.py)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+QUEUE_DIR = os.path.join(BASE_DIR, "mt5_queue")
+os.makedirs(QUEUE_DIR, exist_ok=True)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -56,40 +62,62 @@ def _authenticate(params: dict):
     return None
 
 
-def _fetch_mt5_candles(api_key, symbol, timeframe, count=None, range_type=None,
-                       volume=True, pretend_date=None, pretend_time=None):
-    """Call the MT5 Market Data API internally and return candles list."""
-    params = {
-        "api_key": api_key,
+def _fetch_mt5_candles_direct(symbol, timeframe, count=None, range_type=None,
+                              volume=True, pretend_date=None, pretend_time=None):
+    """
+    Enqueue a .req.json file directly into the MT5 queue, poll for .res.json.
+    This bypasses the HTTP layer entirely — no self-referencing request.
+    """
+    request_id = f"chart_{uuid.uuid4().hex}"
+    req_file = os.path.join(QUEUE_DIR, f"{request_id}.req.json")
+    res_file = os.path.join(QUEUE_DIR, f"{request_id}.res.json")
+
+    request_data = {
+        "request_id": request_id,
         "symbol": symbol,
         "timeframe": timeframe,
     }
     if count is not None:
-        params["count"] = count
+        request_data["count"] = int(count)
     if range_type:
-        params["rangeType"] = range_type
+        request_data["rangeType"] = range_type
     if volume:
-        params["volume"] = "true"
+        request_data["volume"] = "true"
     if pretend_date:
-        params["pretend_date"] = pretend_date
+        request_data["pretend_date"] = pretend_date
     if pretend_time:
-        params["pretend_time"] = pretend_time
+        request_data["pretend_time"] = pretend_time
 
-    url = f"{_INTERNAL_BASE}/api/mt5/market-data-api"
+    with open(req_file, "w") as f:
+        json.dump(request_data, f)
+
+    # Poll for response (up to 240s)
+    start = time.time()
+    while time.time() - start < 240:
+        if os.path.isfile(res_file):
+            try:
+                with open(res_file, "r") as f:
+                    response = json.load(f)
+            except (json.JSONDecodeError, OSError):
+                time.sleep(0.2)
+                continue
+            if response.get("request_id") == request_id:
+                try:
+                    os.unlink(res_file)
+                except OSError:
+                    pass
+                candles = response.get("candles", [])
+                if not candles:
+                    return None, "No candle data returned from MT5 EA"
+                return candles, None
+        time.sleep(0.2)
+
+    # Clean up req file on timeout
     try:
-        resp = http_requests.get(url, params=params, timeout=250)
-        if resp.status_code != 200:
-            return None, f"MT5 market data returned {resp.status_code}: {resp.text[:200]}"
-        data = resp.json()
-        vestor = data.get("vestor_data", data)
-        candles = vestor.get("candles", [])
-        if not candles:
-            return None, "No candle data returned from MT5 EA"
-        return candles, None
-    except http_requests.Timeout:
-        return None, "Timeout waiting for MT5 market data"
-    except Exception as e:
-        return None, f"Error fetching MT5 market data: {str(e)}"
+        os.unlink(req_file)
+    except OSError:
+        pass
+    return None, "Timeout waiting for MT5 EA data"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -234,11 +262,9 @@ def mt5_chart_image():
         count = count + max_ma - 1
 
     # ═════════════════════════════════════════════════════════════════════
-    #  Fetch candles from the MT5 Market Data API
+    #  Fetch candles from the MT5 EA via the file queue (directly)
     # ═════════════════════════════════════════════════════════════════════
-    api_key = params.get("api_key", "")
-    candles, err = _fetch_mt5_candles(
-        api_key=api_key,
+    candles, err = _fetch_mt5_candles_direct(
         symbol=symbol,
         timeframe=timeframe,
         count=count,
@@ -248,7 +274,7 @@ def mt5_chart_image():
         pretend_time=params.get("pretend_time"),
     )
     if err:
-        code = 504 if "Timeout" in err else 502 if "returned" in err else 404
+        code = 504 if "Timeout" in err else 404
         return jsonify({"error": err}), code
 
     # ═════════════════════════════════════════════════════════════════════
