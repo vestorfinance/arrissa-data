@@ -62,8 +62,20 @@ if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5001, use_reloader=False, threaded=True)
 else:
     # Gunicorn / WSGI mode
+    # With --preload, this runs in the master process BEFORE forking.
+    # DB init is fine here, but the smart_updater thread must start
+    # AFTER the fork (inside each worker), otherwise the thread dies on fork.
     init_db()
     r = init_redis()
     print(f"Redis connected: {r.ping()}")
-    smart_updater.start()
-    print("Smart event updater started (gunicorn)")
+
+    # Start smart updater lazily on first request in each worker
+    _updater_started = False
+
+    @app.before_request
+    def _ensure_smart_updater():
+        global _updater_started
+        if not _updater_started:
+            _updater_started = True
+            smart_updater.start()
+            print("Smart event updater started (gunicorn)")
