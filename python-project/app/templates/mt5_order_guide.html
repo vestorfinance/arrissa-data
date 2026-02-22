@@ -1,0 +1,421 @@
+{% extends "layout.html" %}
+{% block title %}MT5 Order & Trading API — Arrissa Data{% endblock %}
+{% block page_title %}MT5 Order &amp; Trading API{% endblock %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Introduction -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="book-open" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Overview</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300 leading-relaxed">
+                The MT5 Order &amp; Trading API provides a <strong class="text-white">file-queue bridge</strong> between your MetaTrader 5 Expert Advisor (EA) and HTTP clients.
+                Clients can open/close positions, place pending orders, modify SL/TP, query trade history and profit summaries — all via simple GET requests.
+                The EA polls for pending requests, executes the action in MT5, and posts back the result.
+            </p>
+            <div class="flex flex-row items-start gap-3 bg-surface-800/50 border border-surface-700 rounded-xl p-4">
+                <i data-lucide="info" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm text-surface-300">
+                    Find your API key on the <a href="/settings" class="text-brand-400 hover:text-brand-300 underline">Settings</a> page.
+                    This API requires a running MT5 EA that polls and responds to queued requests.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="workflow" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">How It Works</h3>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-800/50 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 bg-brand-600/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <span class="text-brand-400 font-bold text-lg">1</span>
+                    </div>
+                    <p class="text-sm font-medium text-white mb-1">Client Request</p>
+                    <p class="text-xs text-surface-400">HTTP GET with api_key &amp; action/history/profit parameters → server writes a <code class="text-brand-300">.req.json</code> file</p>
+                </div>
+                <div class="bg-surface-800/50 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 bg-amber-600/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <span class="text-amber-400 font-bold text-lg">2</span>
+                    </div>
+                    <p class="text-sm font-medium text-white mb-1">EA Executes</p>
+                    <p class="text-xs text-surface-400">MT5 EA polls, picks up the request, executes the trade/query in MetaTrader 5</p>
+                </div>
+                <div class="bg-surface-800/50 border border-surface-700 rounded-xl p-4 text-center">
+                    <div class="w-10 h-10 bg-green-600/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <span class="text-green-400 font-bold text-lg">3</span>
+                    </div>
+                    <p class="text-sm font-medium text-white mb-1">Result Returned</p>
+                    <p class="text-xs text-surface-400">EA posts result back → server returns the JSON response to the original client</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="key-round" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Authentication</h3>
+        </div>
+        <div class="p-6 space-y-3">
+            <p class="text-sm text-surface-300">All client requests require the <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">api_key</code> query parameter.</p>
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <code class="text-sm text-green-400 break-all">GET /api/mt5/order-api?api_key={{ api_key }}&amp;action=BUY&amp;symbol=EURUSD&amp;volume=0.01</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade Actions -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="arrow-left-right" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Trade Actions</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300">Use the <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">action</code> parameter to execute trades. All trade requests use <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">GET /api/mt5/order-api</code>.</p>
+
+            <!-- Action Parameters Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-surface-700">
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Parameter</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Type</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Required</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-surface-300">
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">api_key</code></td><td class="py-2.5 px-4">string</td><td class="py-2.5 px-4">✓</td><td class="py-2.5 px-4">Your API key</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">action</code></td><td class="py-2.5 px-4">string</td><td class="py-2.5 px-4">✓</td><td class="py-2.5 px-4">Trade action (see list below)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">symbol</code></td><td class="py-2.5 px-4">string</td><td class="py-2.5 px-4">varies</td><td class="py-2.5 px-4">Instrument symbol (e.g. EURUSD)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">volume</code></td><td class="py-2.5 px-4">float</td><td class="py-2.5 px-4">varies</td><td class="py-2.5 px-4">Lot size (default: 0.01)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">sl</code></td><td class="py-2.5 px-4">float</td><td class="py-2.5 px-4">No</td><td class="py-2.5 px-4">Stop loss price (0 = none)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">tp</code></td><td class="py-2.5 px-4">float</td><td class="py-2.5 px-4">No</td><td class="py-2.5 px-4">Take profit price (0 = none)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">price</code></td><td class="py-2.5 px-4">float</td><td class="py-2.5 px-4">varies</td><td class="py-2.5 px-4">Entry price for pending orders (use "current" for market)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">ticket</code></td><td class="py-2.5 px-4">int</td><td class="py-2.5 px-4">varies</td><td class="py-2.5 px-4">Position/order ticket number</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">new_value</code></td><td class="py-2.5 px-4">float</td><td class="py-2.5 px-4">varies</td><td class="py-2.5 px-4">New price for MODIFY_TP/MODIFY_SL, or points for TRAIL_SL</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Available Actions Grid -->
+            <h4 class="text-sm font-semibold text-white mt-6 mb-3">Available Actions</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {% set actions = [
+                    ('BUY', 'Open buy at market', 'green'),
+                    ('SELL', 'Open sell at market', 'red'),
+                    ('BUY_LIMIT', 'Buy limit order', 'green'),
+                    ('SELL_LIMIT', 'Sell limit order', 'red'),
+                    ('BUY_STOP', 'Buy stop order', 'green'),
+                    ('SELL_STOP', 'Sell stop order', 'red'),
+                    ('CLOSE', 'Close by ticket/symbol', 'amber'),
+                    ('CLOSE_ALL', 'Close all positions', 'amber'),
+                    ('CLOSE_LOSS', 'Close losing positions', 'amber'),
+                    ('CLOSE_PROFIT', 'Close profitable positions', 'amber'),
+                    ('BREAK_EVEN', 'Move SL to entry', 'blue'),
+                    ('BREAK_EVEN_ALL', 'Break even all', 'blue'),
+                    ('MODIFY_TP', 'Modify take profit', 'purple'),
+                    ('MODIFY_SL', 'Modify stop loss', 'purple'),
+                    ('DELETE_ORDER', 'Delete pending order', 'red'),
+                    ('DELETE_ALL_ORDERS', 'Delete all orders', 'red'),
+                    ('TRAIL_SL', 'Trail SL by points', 'blue'),
+                ] %}
+                {% for action, desc, color in actions %}
+                <div class="bg-surface-800/50 border border-surface-700 rounded-lg px-3 py-2.5 flex items-center gap-3">
+                    <code class="text-{{ color }}-400 text-xs font-mono font-bold whitespace-nowrap">{{ action }}</code>
+                    <span class="text-xs text-surface-400">{{ desc }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade Examples -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="terminal" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Trade Examples</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            {% set examples = [
+                ('Open BUY', 'action=BUY&symbol=EURUSD&volume=0.01'),
+                ('Open SELL with SL/TP', 'action=SELL&symbol=EURUSD&volume=0.05&sl=1.1200&tp=1.0800'),
+                ('BUY LIMIT order', 'action=BUY_LIMIT&symbol=EURUSD&volume=0.01&price=1.0900&sl=1.0850&tp=1.1000'),
+                ('SELL STOP order', 'action=SELL_STOP&symbol=GBPUSD&volume=0.02&price=1.2600'),
+                ('Close by ticket', 'action=CLOSE&ticket=123456'),
+                ('Close by symbol', 'action=CLOSE&symbol=EURUSD'),
+                ('Close all losses', 'action=CLOSE_LOSS&symbol=ALL'),
+                ('Close all profits', 'action=CLOSE_PROFIT&symbol=ALL'),
+                ('Break even', 'action=BREAK_EVEN&ticket=123456'),
+                ('Break even all', 'action=BREAK_EVEN_ALL&symbol=ALL'),
+                ('Modify TP', 'action=MODIFY_TP&ticket=123456&new_value=1.1200'),
+                ('Modify SL', 'action=MODIFY_SL&ticket=123456&new_value=1.0900'),
+                ('Trail SL 50 points', 'action=TRAIL_SL&ticket=123456&new_value=50'),
+                ('Delete pending order', 'action=DELETE_ORDER&ticket=789012'),
+                ('Delete all orders', 'action=DELETE_ALL_ORDERS&symbol=ALL'),
+            ] %}
+            {% for label, qs in examples %}
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-surface-400">{{ label }}</span>
+                    <div class="flex items-center gap-2">
+                        <a href="/api/mt5/order-api?api_key={{ api_key }}&{{ qs }}"
+                           target="_blank"
+                           class="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
+                            <i data-lucide="external-link" class="w-3 h-3"></i> Try it
+                        </a>
+                        <button onclick="navigator.clipboard.writeText(this.dataset.url)" class="text-xs text-surface-500 hover:text-surface-300"
+                                data-url="curl '{{ request.host_url }}api/mt5/order-api?api_key={{ api_key }}&{{ qs }}'">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                </div>
+                <code class="text-sm text-green-400 break-all">GET /api/mt5/order-api?api_key={{ api_key }}&amp;{{ qs }}</code>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Orders Query -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="list-ordered" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Orders Query</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300">Pass <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">api_key</code> without an <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">action</code> to query current orders. Add filters to narrow results.</p>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-surface-700">
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Filter</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Value</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-surface-300">
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_running</code></td><td class="py-2.5 px-4">true</td><td class="py-2.5 px-4">Only running (open) positions</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_pending</code></td><td class="py-2.5 px-4">true</td><td class="py-2.5 px-4">Only pending orders</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_closed</code></td><td class="py-2.5 px-4">true</td><td class="py-2.5 px-4">Only closed positions</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_profit</code></td><td class="py-2.5 px-4">true</td><td class="py-2.5 px-4">Only profitable positions</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_loss</code></td><td class="py-2.5 px-4">true</td><td class="py-2.5 px-4">Only losing positions</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_symbol</code></td><td class="py-2.5 px-4">string</td><td class="py-2.5 px-4">Filter by symbol (e.g. EURUSD)</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4"><code class="text-brand-300">filter_comment</code></td><td class="py-2.5 px-4">string</td><td class="py-2.5 px-4">Filter by order comment</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {% set order_examples = [
+                ('All orders', ''),
+                ('Running only', 'filter_running=true'),
+                ('Pending only', 'filter_pending=true'),
+                ('Profitable only', 'filter_profit=true'),
+                ('EURUSD only', 'filter_symbol=EURUSD'),
+                ('Running + EURUSD', 'filter_running=true&filter_symbol=EURUSD'),
+            ] %}
+            {% for label, qs in order_examples %}
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-surface-400">{{ label }}</span>
+                    <a href="/api/mt5/order-api?api_key={{ api_key }}{% if qs %}&{{ qs }}{% endif %}"
+                       target="_blank"
+                       class="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> Try it
+                    </a>
+                </div>
+                <code class="text-sm text-green-400 break-all">GET /api/mt5/order-api?api_key={{ api_key }}{% if qs %}&amp;{{ qs }}{% endif %}</code>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- History -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="history" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Trade History</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300">Use the <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">history</code> parameter to fetch closed trade history.</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {% set history_types = ['today', 'last-hour', 'last-10', 'last-20', 'last-7days', 'last-30days'] %}
+                {% for ht in history_types %}
+                <a href="/api/mt5/order-api?api_key={{ api_key }}&history={{ ht }}"
+                   target="_blank"
+                   class="bg-surface-800/50 border border-surface-700 rounded-lg px-3 py-2.5 text-center hover:border-brand-500 transition-colors">
+                    <code class="text-brand-300 text-xs">{{ ht }}</code>
+                    <div class="flex items-center justify-center gap-1 mt-1">
+                        <i data-lucide="external-link" class="w-3 h-3 text-surface-500"></i>
+                        <span class="text-xs text-surface-500">Try it</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <span class="text-xs font-medium text-surface-400 mb-2 block">Example</span>
+                <code class="text-sm text-green-400 break-all">GET /api/mt5/order-api?api_key={{ api_key }}&amp;history=today</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="trending-up" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Profit Summary</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-sm text-surface-300">Use the <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">profit</code> parameter to get a P&amp;L summary for a time period.</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {% set profit_types = ['today', 'last-hour', 'this-week', 'this-month', 'last-7days', 'last-30days'] %}
+                {% for pt in profit_types %}
+                <a href="/api/mt5/order-api?api_key={{ api_key }}&profit={{ pt }}"
+                   target="_blank"
+                   class="bg-surface-800/50 border border-surface-700 rounded-lg px-3 py-2.5 text-center hover:border-brand-500 transition-colors">
+                    <code class="text-brand-300 text-xs">{{ pt }}</code>
+                    <div class="flex items-center justify-center gap-1 mt-1">
+                        <i data-lucide="external-link" class="w-3 h-3 text-surface-500"></i>
+                        <span class="text-xs text-surface-500">Try it</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <span class="text-xs font-medium text-surface-400 mb-2 block">Example</span>
+                <code class="text-sm text-green-400 break-all">GET /api/mt5/order-api?api_key={{ api_key }}&amp;profit=today</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Response Format -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="file-json" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Response Formats</h3>
+        </div>
+        <div class="p-6 space-y-5">
+
+            <!-- Trade response -->
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-2">Trade Action Response</h4>
+                <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+<pre class="text-sm text-surface-300 overflow-x-auto"><code>{
+  "request_id": "trade_abc123",
+  "request_type": "trade",
+  "action": "BUY",
+  "success": true,
+  "result": "Order 123456 placed successfully",
+  "error": ""
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Orders response -->
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-2">Orders Query Response</h4>
+                <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+<pre class="text-sm text-surface-300 overflow-x-auto"><code>{
+  "request_id": "orders_abc123",
+  "request_type": "orders",
+  "orders": [ ... ],
+  "total_orders": 5
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- History response -->
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-2">History Response</h4>
+                <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+<pre class="text-sm text-surface-300 overflow-x-auto"><code>{
+  "request_id": "history_abc123",
+  "request_type": "history",
+  "history": [ ... ],
+  "total_records": 12
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Profit response -->
+            <div>
+                <h4 class="text-sm font-semibold text-white mb-2">Profit Summary Response</h4>
+                <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+<pre class="text-sm text-surface-300 overflow-x-auto"><code>{
+  "request_id": "profit_abc123",
+  "request_type": "profit",
+  "profit_data": { ... }
+}</code></pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Errors -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">Error Codes</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-surface-700">
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">HTTP</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Meaning</th>
+                            <th class="text-left py-3 px-4 text-surface-400 font-medium">Cause</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-surface-300">
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4 text-amber-400 font-mono">401</td><td class="py-2.5 px-4">Unauthorized</td><td class="py-2.5 px-4">Missing or invalid API key</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4 text-amber-400 font-mono">400</td><td class="py-2.5 px-4">Bad Request</td><td class="py-2.5 px-4">Missing required parameters or invalid JSON from EA</td></tr>
+                        <tr class="border-b border-surface-800"><td class="py-2.5 px-4 text-red-400 font-mono">504</td><td class="py-2.5 px-4">Timeout</td><td class="py-2.5 px-4">EA did not respond within 30 seconds — check EA is running</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- EA Polling endpoint -->
+    <div class="bg-surface-900 border border-surface-800 rounded-2xl">
+        <div class="px-6 py-5 border-b border-surface-800 flex flex-row items-center gap-3">
+            <i data-lucide="cpu" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <h3 class="text-base font-semibold text-white">EA Polling Endpoint</h3>
+        </div>
+        <div class="p-6 space-y-3">
+            <p class="text-sm text-surface-300">
+                The MT5 EA should poll <code class="text-brand-300 bg-surface-800 px-1.5 py-0.5 rounded">GET /api/mt5/order-api</code> with <strong class="text-white">no parameters</strong>.
+                When a request is pending the EA receives the JSON payload; otherwise it gets <code class="text-brand-300">{&quot;status&quot;: &quot;polling&quot;}</code>.
+            </p>
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <span class="text-xs font-medium text-surface-400 mb-2 block">EA poll</span>
+                <code class="text-sm text-green-400">GET /api/mt5/order-api</code>
+                <span class="text-xs text-surface-500 block mt-1">→ Returns pending request JSON or polling status</span>
+            </div>
+            <div class="bg-surface-950 border border-surface-800 rounded-xl p-4">
+                <span class="text-xs font-medium text-surface-400 mb-2 block">EA post result</span>
+                <code class="text-sm text-green-400">POST /api/mt5/order-api</code>
+                <span class="text-xs text-surface-500 block mt-1">→ Form fields: request_id, request_type, + type-specific data</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

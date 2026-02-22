@@ -34,3 +34,9 @@ Thumbs.db
 
 # ─── Node (legacy) ─────────────────────────────────────────────────────────────
 node_modules/
+
+# ─── MT5 Queue files ──────────────────────────────────────────────────────────
+python-project/app/mt5_queue/
+python-project/app/mt5_order_queue/
+python-project/app/mt5-debug.log
+python-project/app/mt5-order-debug.log

@@ -58,7 +58,7 @@
                 <div class="relative" id="api-dropdown">
                     <button onclick="toggleApiDropdown()" type="button"
                         class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200
-                               {% if active_page in ['instruments_api','account_details_api','order_api','trading_api','market_data_api','chart_image_api','news_api','event_ids','scrape_api','mt5_market_data_api'] %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-surface-300 hover:bg-surface-800 hover:text-white{% endif %}">
+                               {% if active_page in ['instruments_api','account_details_api','order_api','trading_api','market_data_api','chart_image_api','news_api','event_ids','scrape_api','mt5_market_data_api','mt5_order_api'] %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-surface-300 hover:bg-surface-800 hover:text-white{% endif %}">
                         <i data-lucide="code" class="w-3.5 h-3.5"></i>
                         <span>APIs</span>
                         <i data-lucide="chevron-down" class="w-3 h-3 ml-0.5"></i>
@@ -75,6 +75,7 @@
                             ('event_ids', '/event-ids', 'hash', 'Event IDs'),
                             ('scrape_api', '/scrape-api', 'globe', 'Scrape'),
                             ('mt5_market_data_api', '/mt5-market-data-api', 'monitor', 'MT5 Data'),
+                            ('mt5_order_api', '/mt5-order-api', 'shopping-cart', 'MT5 Orders'),
                         ] %}
                         {% for page, href, icon, label in api_items %}
                         <a href="{{ href }}"
@@ -160,6 +161,7 @@
                     ('event_ids', '/event-ids', 'hash', 'Event ID Reference'),
                     ('scrape_api', '/scrape-api', 'globe', 'Scrape API'),
                     ('mt5_market_data_api', '/mt5-market-data-api', 'monitor', 'MT5 Data API'),
+                    ('mt5_order_api', '/mt5-order-api', 'shopping-cart', 'MT5 Order API'),
                     ('mcp_server', '/mcp-server', 'cpu', 'MCP Server'),
                     ('tmp_guide', '/tmp-guide', 'search', 'TMP Protocol'),
                     ('install', '/install', 'download', 'Install Guide'),
