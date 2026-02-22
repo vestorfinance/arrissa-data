@@ -60,3 +60,10 @@ if __name__ == "__main__":
     print("Smart event updater started")
     print("Starting Flask server on http://localhost:5001")
     app.run(debug=True, host="0.0.0.0", port=5001, use_reloader=False, threaded=True)
+else:
+    # Gunicorn / WSGI mode
+    init_db()
+    r = init_redis()
+    print(f"Redis connected: {r.ping()}")
+    smart_updater.start()
+    print("Smart event updater started (gunicorn)")
