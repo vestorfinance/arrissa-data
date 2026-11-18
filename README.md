@@ -364,3 +364,4 @@ Copyright (c) 2026 **Arrissa Pty Ltd**
 - Instagram: [@davidrichchild](https://instagram.com/davidrichchild)
 
 **Attribution is required.** All forks and derivative works must retain the visible "Powered by Arrissa" credit in the UI. Removal of attribution violates the license and disables the application.
+[![MCP Badge](https://lobehub.com/badge/mcp/vestorfinance-arrissa-data)](https://lobehub.com/mcp/vestorfinance-arrissa-data)
